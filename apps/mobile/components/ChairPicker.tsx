@@ -18,7 +18,7 @@ import type { SeatView } from '@bahay/room';
 import { type, type Palette } from '../theme/tokens';
 import { useSvgIds } from '../lib/svgId';
 
-const WINDS = ['東', '南', '西', '北'] as const;
+const WINDS = ['E', 'S', 'W', 'N'] as const;
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
 const SIDES = ['bottom', 'right', 'top', 'left'] as const;
 type Side = (typeof SIDES)[number];

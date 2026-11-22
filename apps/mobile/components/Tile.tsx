@@ -172,7 +172,7 @@ export const Tile = memo(function Tile({
 
 export function describeTile(tile: TileModel): string {
   if (tile.kind === 'flower') return `flower, ${tile.face}`;
-  const names = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' } as const;
+  const names = { balls: 'dots', sticks: 'bamboo', chars: 'characters' } as const;
   return `${tile.rank} ${names[tile.suit]}`;
 }
 

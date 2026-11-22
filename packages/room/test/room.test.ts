@@ -237,7 +237,7 @@ describe('the view a client receives', () => {
     const view = roomView(started(), 'p-tita');
     expect(view.seats[0]).toMatchObject({ name: 'Cory', isHost: true, isYou: false });
     expect(view.seats[1]).toMatchObject({ name: 'Tita Baby', isYou: true });
-    expect(view.seats[2]).toMatchObject({ kind: 'ai', name: 'Lolo' });
+    expect(view.seats[2]).toMatchObject({ kind: 'ai', name: 'Grandpa' });
   });
 });
 

@@ -47,13 +47,13 @@ describe('presentation helpers', () => {
   it('sorts a rack by suit then rank without mutating it', () => {
     const hand = tiles('c9 b3 k1 b1');
     const sorted = sortTiles(hand);
-    expect(sorted.map((t) => tileLabel(t))).toEqual(['1B', '3B', '1K', '9L']);
-    expect(hand.map((t) => tileLabel(t))).toEqual(['9L', '3B', '1K', '1B']);
+    expect(sorted.map((t) => tileLabel(t))).toEqual(['1D', '3D', '1B', '9C']);
+    expect(hand.map((t) => tileLabel(t))).toEqual(['9C', '3D', '1B', '1D']);
   });
 
   it('names a face in Filipino', () => {
-    expect(faceLabel(face('b5'))).toBe('5 bolá');
-    expect(faceLabel(face('k1'))).toBe('1 kahoy');
-    expect(faceLabel(face('c9'))).toBe('9 letra');
+    expect(faceLabel(face('b5'))).toBe('5 dots');
+    expect(faceLabel(face('k1'))).toBe('1 bamboo');
+    expect(faceLabel(face('c9'))).toBe('9 characters');
   });
 });

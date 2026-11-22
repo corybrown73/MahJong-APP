@@ -345,14 +345,14 @@ function awardMarkers(state: GameState, settlement: import('./types.js').Settlem
         ? awards.bunot
         : awards.win;
   let reason =
-    settlement.winType === 'bisaklat' ? 'Bisaklát' : settlement.winType === 'bunot' ? 'Búnot' : 'Talbog';
+    settlement.winType === 'bisaklat' ? 'Dealt win' : settlement.winType === 'bunot' ? 'Self-draw' : 'Win';
 
   // Only the table's "majors" earn the bonus marker — by default siete pares,
   // total pong (all pungs) and escaléra, so a major win lands on 2.
   const hasMajor = settlement.items.some((item) => rules.majors.includes(item.ambition));
   if (hasMajor && awards.ambitionBonus > 0) {
     markers += awards.ambitionBonus;
-    reason += ' ambición';
+    reason += ' + big hand';
   }
   // The book caps a hand at two chips, even when it carried two majors.
   if (rules.maxPerHand > 0) markers = Math.min(markers, rules.maxPerHand);

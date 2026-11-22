@@ -26,7 +26,14 @@ export type Settings = {
    * default; turn it off to hold out for a bigger hand.
    */
   autoMahjongg: boolean;
+  /**
+   * Playing alone, how long you get to call a discard you could pong, chow or
+   * kong. "wait" stops the table until you call or pass — nothing slips past.
+   */
+  callTime: CallTime;
 };
+
+export type CallTime = 'wait' | 3 | 5 | 8;
 
 const DEFAULTS: Settings = {
   speed: 'relaxed',
@@ -39,6 +46,7 @@ const DEFAULTS: Settings = {
   coachMode: false,
   undoWindow: true,
   autoMahjongg: true,
+  callTime: 'wait',
 };
 
 type SettingsStore = Settings & {

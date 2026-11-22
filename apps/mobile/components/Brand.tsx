@@ -1,9 +1,8 @@
 /**
- * The Báhay marks.
+ * The Mahj with Friends marks.
  *
- * The emblem is the name, drawn: a mahjong tile under the pitched roof of a
- * bahay kubo, with a single red eye on its face — "five báhay and an eye",
- * the shape of every winning hand, reduced to one house and one eye.
+ * The emblem: a mahjong tile under a roof, with a single red dot on its face —
+ * the game at home, around the family table.
  */
 
 import React from 'react';
@@ -17,7 +16,7 @@ export function Emblem({ size, palette = colors }: { size: number; palette?: Pal
   const h = size * 1.12;
   const id = useSvgIds();
   return (
-    <Svg width={size} height={h} viewBox="0 0 100 112" accessibilityLabel="Báhay">
+    <Svg width={size} height={h} viewBox="0 0 100 112" accessibilityLabel="Mahj with Friends">
       <Defs>
         <LinearGradient id={id('emb-face')} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#FFFEF9" />
@@ -59,7 +58,7 @@ export function Emblem({ size, palette = colors }: { size: number; palette?: Pal
         <Circle cx={50} cy={71} r={5.2} fill={palette.vermilion} />
       </G>
 
-      {/* The roof of a bahay kubo, with a brass ridge. */}
+      {/* A roof over the tile: the game at home, with a brass ridge. */}
       <Path d="M2 48 L50 5 L98 48 L80 48 L50 21 L20 48 Z" fill={`url(#${id('emb-roof')})`} />
       <Path d="M50 5 L98 48" stroke={`url(#${id('emb-brass')})`} strokeWidth={2.2} strokeLinecap="round" />
       <Path d="M50 5 L2 48" stroke={`url(#${id('emb-brass')})`} strokeWidth={2.2} strokeLinecap="round" />
@@ -68,11 +67,14 @@ export function Emblem({ size, palette = colors }: { size: number; palette?: Pal
   );
 }
 
-/** The name, set in Fraunces, with the descriptor between brass rules. */
+/**
+ * The name: "Mahj" set large in Fraunces, "with Friends" in its italic, and
+ * the descriptor between brass rules.
+ */
 export function Wordmark({
   size = 52,
   palette = colors,
-  descriptor = 'Filipino Mahjong',
+  descriptor = '16-Tile Mahjong',
 }: {
   size?: number;
   palette?: Palette;
@@ -80,18 +82,30 @@ export function Wordmark({
 }) {
   return (
     <View style={{ alignItems: 'center', gap: size * 0.08 }}>
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: type.display,
-          fontSize: size,
-          lineHeight: size * 1.1,
-          letterSpacing: -size * 0.01,
-          color: palette.capiz,
-        }}
-      >
-        Báhay
-      </Text>
+      <View accessibilityRole="header" accessibilityLabel="Mahj with Friends" style={{ alignItems: 'center' }}>
+        <Text
+          style={{
+            fontFamily: type.display,
+            fontSize: size,
+            lineHeight: size * 1.05,
+            letterSpacing: -size * 0.01,
+            color: palette.capiz,
+          }}
+        >
+          Mahj
+        </Text>
+        <Text
+          style={{
+            fontFamily: type.displayItalic,
+            fontSize: size * 0.46,
+            lineHeight: size * 0.56,
+            marginTop: -size * 0.06,
+            color: palette.goldGlow,
+          }}
+        >
+          with Friends
+        </Text>
+      </View>
       {descriptor ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 26, height: 1, backgroundColor: palette.gold, opacity: 0.8 }} />

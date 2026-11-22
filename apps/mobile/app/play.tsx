@@ -1,14 +1,15 @@
 /**
- * Who are you playing with?
+ * Play online.
  *
- * Room codes, not matchmaking — the use case is a family across three cities,
- * not a ranked ladder.
+ * Three ways to a table: sit down with anyone (and play for points), open a
+ * table for your friends and send them the link, or type in a code someone
+ * read out. Empty chairs are always taken by the house, so nobody waits long.
  */
 
 import React, { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import { BackLink, Body, Button, Card, Muted, Screen, Term, Title, usePalette } from '../components/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { BackLink, Body, Button, Card, Heading, Muted, Screen, Term, usePalette } from '../components/ui';
 import { fontSize, radius, space, type } from '../theme/tokens';
 import { getIdentity, setDisplayName } from '../lib/identity';
 import { onlinePlayAvailable } from '../lib/supabaseTransport';
@@ -19,27 +20,38 @@ export default function PlayScreen() {
   const palette = usePalette();
   const ruleset = useSettings((s) => s.ruleset);
   const room = useRoom();
+  const params = useLocalSearchParams<{ code?: string }>();
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(
+    typeof params.code === 'string' ? params.code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '',
+  );
+  const [busy, setBusy] = useState<'quick' | 'open' | 'join' | null>(null);
   const online = onlinePlayAvailable();
 
   useEffect(() => {
-    void getIdentity().then((identity) => setName(identity.name));
+    void getIdentity().then((identity) => setName(identity.name === 'Player' ? '' : identity.name));
   }, []);
 
   const saveName = async () => {
     await setDisplayName(name);
   };
 
+  const input = {
+    fontFamily: type.body,
+    fontSize: fontSize.body,
+    color: palette.capiz,
+    backgroundColor: 'rgba(255,236,214,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(201,161,90,0.3)',
+    borderRadius: radius.card,
+    paddingHorizontal: space.lg,
+    paddingVertical: 12,
+  } as const;
+
   return (
     <Screen>
       <BackLink onPress={() => router.back()} />
-      <Title>Play with your family</Title>
-      <Muted>
-        One person opens a table and reads out the code. Everyone else types it
-        in. Any seat nobody takes is played by the house.
-      </Muted>
+      <Heading kicker="Mahj with Friends" title="Play online" />
 
       <Card>
         <Term>Your name at the table</Term>
@@ -47,22 +59,15 @@ export default function PlayScreen() {
           value={name}
           onChangeText={setName}
           onEndEditing={saveName}
-          placeholder="Player"
+          placeholder="Pick a name"
           placeholderTextColor="rgba(244,238,227,0.35)"
           maxLength={16}
           accessibilityLabel="Your name at the table"
-          style={{
-            fontFamily: type.body,
-            fontSize: fontSize.body,
-            color: palette.capiz,
-            backgroundColor: 'rgba(255,236,214,0.04)',
-            borderWidth: 1,
-            borderColor: 'rgba(201,161,90,0.3)',
-            borderRadius: radius.card,
-            paddingHorizontal: space.lg,
-            paddingVertical: 12,
-          }}
+          style={input}
         />
+        <Muted style={{ fontSize: fontSize.small }}>
+          It is what other players see, and the name on the leaderboard.
+        </Muted>
       </Card>
 
       {room.joinError ? (
@@ -72,31 +77,49 @@ export default function PlayScreen() {
       ) : null}
 
       <Card>
-        <Term>Open a table</Term>
+        <Term>Play with anyone</Term>
+        <Body>Sit down at the next open table and play for points.</Body>
         <Muted style={{ fontSize: fontSize.small }}>
-          You host, so your house rules are the ones everybody plays.
+          A win is worth 10, plus 5 for drawing it yourself and 5 for each big
+          hand. Every hand you finish is worth 1.
         </Muted>
         <Button
-          label={busy ? 'Opening…' : 'Open a table'}
-          disabled={busy || !online}
+          label={busy === 'quick' ? 'Finding a table…' : 'Find a table'}
+          disabled={!!busy || !online}
           onPress={async () => {
-            setBusy(true);
+            setBusy('quick');
             await saveName();
-            const opened = await room.hostOnline(ruleset);
-            setBusy(false);
-            if (opened) router.push('/lobby');
+            const code = await room.quickPlay();
+            setBusy(null);
+            if (code) router.push('/lobby');
           }}
         />
-        {!online ? (
-          <Muted style={{ fontSize: fontSize.small }}>
-            This build has no server configured, so online tables are off. A
-            practice table below works exactly the same way.
-          </Muted>
-        ) : null}
+        <Button label="Leaderboard" tone="ghost" onPress={() => router.push('/leaderboard')} />
       </Card>
 
       <Card>
-        <Term>Join a table</Term>
+        <Term>Play with friends</Term>
+        <Body>Open a private table and send your friends the link.</Body>
+        <Muted style={{ fontSize: fontSize.small }}>
+          You host: your house rules, your table settings. Chairs nobody takes
+          are played by the computer.
+        </Muted>
+        <Button
+          label={busy === 'open' ? 'Opening…' : 'Open a private table'}
+          tone="secondary"
+          disabled={!!busy || !online}
+          onPress={async () => {
+            setBusy('open');
+            await saveName();
+            const opened = await room.hostOnline(ruleset);
+            setBusy(null);
+            if (opened) router.push('/lobby');
+          }}
+        />
+      </Card>
+
+      <Card>
+        <Term>Have a code?</Term>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <TextInput
             value={code}
@@ -106,51 +129,40 @@ export default function PlayScreen() {
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={6}
-            accessibilityLabel="Room code"
-            style={{
-              flex: 1,
-              fontFamily: type.display,
-              fontSize: fontSize.large,
-              letterSpacing: 6,
-              color: palette.capiz,
-              backgroundColor: 'rgba(255,236,214,0.04)',
-            borderWidth: 1,
-            borderColor: 'rgba(201,161,90,0.3)',
-              borderRadius: radius.card,
-              paddingHorizontal: space.lg,
-              paddingVertical: 12,
-            }}
+            accessibilityLabel="Table code"
+            style={[input, { flex: 1, fontFamily: type.display, fontSize: fontSize.large, letterSpacing: 6 }]}
           />
           <Button
-            label="Join"
-            disabled={code.length < 4 || busy || !online}
+            label={busy === 'join' ? '…' : 'Join'}
+            disabled={code.length < 4 || !!busy || !online}
             onPress={async () => {
-              setBusy(true);
+              setBusy('join');
               await saveName();
               const joined = await room.joinOnline(code);
-              setBusy(false);
+              setBusy(null);
               if (joined) router.push('/lobby');
             }}
           />
         </View>
       </Card>
 
-      <Card>
-        <Term>Practice table</Term>
-        <Muted style={{ fontSize: fontSize.small }}>
-          The same table, run on this phone, with the house in every other
-          seat. No connection needed.
+      {!online ? (
+        <Muted style={{ fontSize: fontSize.small, textAlign: 'center' }}>
+          Online tables switch on once the game server is set up. Until then the
+          practice table below works the same way, with the computer in every
+          other chair.
         </Muted>
-        <Button
-          label="Open a practice table"
-          tone="secondary"
-          onPress={async () => {
-            await saveName();
-            await room.hostLocal(ruleset);
-            router.push('/lobby');
-          }}
-        />
-      </Card>
+      ) : null}
+
+      <Button
+        label="Practice table (offline)"
+        tone="ghost"
+        onPress={async () => {
+          await saveName();
+          await room.hostLocal(ruleset);
+          router.push('/lobby');
+        }}
+      />
     </Screen>
   );
 }

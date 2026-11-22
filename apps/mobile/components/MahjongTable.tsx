@@ -28,7 +28,7 @@ import { StandingTile } from './TileFace';
 import { useSvgIds } from '../lib/svgId';
 import { Tile, TILE_RATIO } from './Tile';
 
-const WINDS = ['東', '南', '西', '北'] as const;
+const WINDS = ['E', 'S', 'W', 'N'] as const;
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
 
 type Side = 'bottom' | 'right' | 'top' | 'left';
@@ -56,7 +56,7 @@ export function sideOf(seat: SeatId, viewer: SeatId): Side {
   return (['bottom', 'right', 'top', 'left'] as const)[offset];
 }
 
-/** The seat's wind this hand: the máno is East, and the winds run counterclockwise. */
+/** The seat's wind this hand: the dealer is East, and the winds run counterclockwise. */
 export function seatWind(seat: SeatId, dealer: SeatId): number {
   return (seat - dealer + 4) % 4;
 }
@@ -785,7 +785,7 @@ function NamePlate({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${WIND_NAMES[wind]}${wind === 0 ? ', máno' : ''}, ${chipsText} chips, ${flowers} flowers${active ? ', to play' : ''}`}
+      accessibilityLabel={`${name}, ${WIND_NAMES[wind]}${wind === 0 ? ', dealer' : ''}, ${chipsText} chips, ${flowers} flowers${active ? ', to play' : ''}`}
       style={[
         styles.plate,
         position,
@@ -814,7 +814,7 @@ function NamePlate({
         {name}
       </Text>
       <Text allowFontScaling={false} style={[styles.plateMeta, { fontSize: fontSize * 0.92, color: onBrass }]}>
-        {flowers > 0 ? `花${flowers} · ` : ''}
+        {flowers > 0 ? `✿${flowers} · ` : ''}
         {chipsText}
       </Text>
     </Pressable>
@@ -823,7 +823,7 @@ function NamePlate({
 
 function describe(tile: TileModel): string {
   if (tile.kind === 'flower') return `flower ${tile.face}`;
-  const names = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' } as const;
+  const names = { balls: 'dots', sticks: 'bamboo', chars: 'characters' } as const;
   return `${tile.rank} ${names[tile.suit]}`;
 }
 

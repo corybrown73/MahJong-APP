@@ -34,8 +34,41 @@ export type Occupant =
 
 export type RoomStatus = 'lobby' | 'playing' | 'over';
 
+/**
+ * A private table is opened for friends and run by its host. A public table
+ * is open to anyone: the house runs it — it fills empty chairs and starts on
+ * its own, deals the next hand by itself, and keeps a turn clock so one
+ * stranger can never stall three others.
+ */
+export type RoomKind = 'private' | 'public';
+
+export type HousePace = 'slow' | 'medium' | 'fast';
+
+/** How a table runs. The host sets these in the lobby; public tables use fixed ones. */
+export type RoomSettings = {
+  /** Seconds everyone gets to call a discard before the table passes for them. */
+  callSeconds: number;
+  /** Seconds to discard before the house plays that turn for you. 0: no limit. */
+  turnSeconds: number;
+  /** How quickly the computer players move. */
+  housePace: HousePace;
+  /** Deal the next hand by itself after this many seconds. 0: the host deals. */
+  autoDealSeconds: number;
+};
+
+/** Points earned in one hand at a public table, per player. */
+export type PointsAward = {
+  seat: SeatId;
+  playerId: PlayerId;
+  name: string;
+  points: number;
+  won: boolean;
+};
+
 export type Room = {
   code: string;
+  kind: RoomKind;
+  settings: RoomSettings;
   hostId: PlayerId;
   ruleset: Ruleset;
   seats: [Occupant, Occupant, Occupant, Occupant];
@@ -64,6 +97,10 @@ export type Room = {
   nextActionAt: number | null;
   /** Recent events, for clients to announce and animate. Trimmed. */
   events: RoomEvent[];
+  /** Public lobby: when the house fills the empty chairs and deals. */
+  startsAt?: number | null;
+  /** Points from the most recent hand at a public table. */
+  lastAwards?: { handNumber: number; entries: PointsAward[] } | null;
 };
 
 export type RoomEvent =
@@ -83,6 +120,7 @@ export type RoomCommand =
   | { type: 'FILL_SEAT'; playerId: PlayerId; seat: SeatId; difficulty: Difficulty; at: number }
   | { type: 'OPEN_SEAT'; playerId: PlayerId; seat: SeatId; at: number }
   | { type: 'SET_RULESET'; playerId: PlayerId; ruleset: Ruleset; at: number }
+  | { type: 'SET_SETTINGS'; playerId: PlayerId; settings: Partial<RoomSettings>; at: number }
   | { type: 'START'; playerId: PlayerId; at: number }
   | { type: 'GAME_ACTION'; playerId: PlayerId; action: Action; at: number }
   | { type: 'NEXT_HAND'; playerId: PlayerId; at: number }
@@ -108,9 +146,12 @@ export type SeatView = {
 
 export type RoomView = {
   code: string;
+  kind: RoomKind;
+  settings: RoomSettings;
   status: RoomStatus;
   version: number;
-  hostId: PlayerId;
+  // No hostId: a player id is the only credential a seat has, so the view
+  // never carries anyone's but your own. Seats say who hosts with isHost.
   ruleset: Ruleset;
   seats: SeatView[];
   /** Null while you are only spectating — every seat was taken when you joined. */
@@ -122,5 +163,13 @@ export type RoomView = {
   /** The session has run its rounds: there is no next hand to deal. */
   sessionOver: boolean;
   claimDeadline: number | null;
+  /** When your turn clock runs out, if the table keeps one and it is your turn. */
+  turnDeadline: number | null;
+  /** Public lobby: when the hand starts, filled or not. */
+  startsAt: number | null;
+  /** When the next hand deals itself, if the table auto-deals. */
+  nextHandAt: number | null;
+  /** Points each seat earned in the hand just finished (public tables). */
+  points: Partial<Record<SeatId, number>> | null;
   events: RoomEvent[];
 };

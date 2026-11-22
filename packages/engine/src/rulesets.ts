@@ -3,7 +3,6 @@ import type { AmbitionId, JaiAlaiRules, Ruleset } from './types.js';
 export type AmbitionDef = {
   id: AmbitionId;
   label: string;
-  filipino?: string;
   /** Plain-language explanation, shown on the House Rules screen. */
   description: string;
   kind: 'base' | 'multiplier' | 'hand' | 'immediate';
@@ -16,16 +15,14 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'todas',
     label: 'Mahjongg',
-    filipino: 'Tódas',
-    description: 'Five báhay and an eye.',
+    description: 'Five sets and a pair.',
     kind: 'base',
     defaultValue: 1,
     conflicts: [],
   },
   {
     id: 'bunot',
-    label: 'Bunot',
-    filipino: 'Búnot',
+    label: 'Self-draw',
     description: 'You drew the winning tile yourself. Doubles the whole payout.',
     kind: 'multiplier',
     defaultValue: 2,
@@ -33,8 +30,7 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'escalera',
-    label: 'Escalera',
-    filipino: 'Escalera',
+    label: 'Straight',
     description: '1 through 9 of one suit — three chows spanning the full run.',
     kind: 'hand',
     defaultValue: 0.5,
@@ -43,8 +39,7 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'sietePares',
     label: '7 Pairs',
-    filipino: 'Siete Pares',
-    description: 'Seven pairs plus one báhay.',
+    description: 'Seven pairs plus one set.',
     kind: 'hand',
     defaultValue: 0.5,
     conflicts: ['escalera', 'allPungs'],
@@ -100,8 +95,7 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'paningit',
-    label: 'Panning',
-    filipino: 'Paníngit',
+    label: 'Middle tile',
     description: 'Won on the middle tile of a chow — holding 4 and 6, winning on 5.',
     kind: 'hand',
     defaultValue: 0.25,
@@ -125,9 +119,8 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'bisaklat',
-    label: 'Bisaklat',
-    filipino: 'Bisaklát',
-    description: "The máno's dealt hand is already a winning hand. Ends the hand instantly.",
+    label: 'Dealt win',
+    description: "The dealer's dealt hand is already a winning hand. Ends the hand instantly.",
     kind: 'hand',
     defaultValue: 20,
     conflicts: [],
@@ -142,8 +135,7 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'secretKang',
-    label: 'Secret',
-    filipino: 'Secret',
+    label: 'Secret kong',
     description: 'A concealed four-of-a-kind. Paid immediately by everyone.',
     kind: 'immediate',
     defaultValue: 0.5,
@@ -151,8 +143,7 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'sagasa',
-    label: 'Sagasa',
-    filipino: 'Sagása',
+    label: 'Added kong',
     description: 'You drew the fourth tile matching your own exposed pong.',
     kind: 'immediate',
     defaultValue: 0.5,
@@ -160,7 +151,7 @@ export const AMBITIONS: AmbitionDef[] = [
   },
   {
     id: 'noFlowers',
-    label: 'Sin Flores',
+    label: 'No flowers',
     description: 'Dealt zero flowers. Pays again if you win having still drawn none.',
     kind: 'immediate',
     defaultValue: 0.25,
@@ -227,13 +218,13 @@ export const STANDARD: Ruleset = {
 };
 
 /**
- * A common Visayan variation: no joker, chow from anyone, siete pares
- * concealed, and no thirteen-flowers payout (their sets carry fewer flowers).
+ * A common regional variation: no joker, chow from anyone, seven pairs must
+ * be concealed, and no thirteen-flowers payout.
  */
 export const VISAYAN: Ruleset = {
   ...STANDARD,
   id: 'visayan',
-  label: 'Visayan',
+  label: 'No Joker',
   jokerEnabled: false,
   chowFromAnyPlayer: true,
   sieteParesRequiresConcealed: true,

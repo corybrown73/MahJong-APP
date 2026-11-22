@@ -1,6 +1,6 @@
-# Báhay — brand
+# Mahj with Friends — brand
 
-**Báhay, Filipino Mahjong.** *Five báhay and an eye.*
+**Mahj with Friends** — *16-tile mahjong.* *Mahjong night, wherever you are.*
 
 The app should feel like sitting down at a good automatic table in a family
 home: black lacquer, a narra rim, emerald baize, brass fittings, and tiles that
@@ -8,12 +8,12 @@ look heavy enough to click.
 
 ## Materials
 
-Three Filipino materials carry the whole identity.
+Three materials carry the whole identity.
 
 | Material | Role | Token | Hex |
 | --- | --- | --- | --- |
-| **Narra** — the national hardwood | the table rim, chairs, the rack ledge | `narra` / `narraLight` / `narraDark` | `#6E2F1B` / `#9A4A2C` / `#3A160C` |
-| **Capiz** — the window shell | all light type | `capiz` | `#F4EEE3` |
+| **Narra** — a warm red hardwood | the table rim, chairs, the rack ledge | `narra` / `narraLight` / `narraDark` | `#6E2F1B` / `#9A4A2C` / `#3A160C` |
+| **Capiz** — pearly window shell | all light type | `capiz` | `#F4EEE3` |
 | **Brass** — the fittings | buttons, rules, labels, the lit seat | `gold` / `goldGlow` / `brassDark` | `#C9A15A` / `#EFD08F` / `#7D5E28` |
 
 Set against:
@@ -39,12 +39,11 @@ Reading text never goes below 16pt. Labels may go to 11pt in capitals.
 
 ## Marks
 
-- **Emblem** — a mahjong tile under the pitched roof of a *bahay kubo*, with a
-  single red eye on its face: one house, one eye — the shape of every winning
-  hand. Source: `assets/brand/emblem.svg`; component: `Emblem` in
+- **Emblem** — a mahjong tile under a pitched roof, with a single red dot on
+  its face: the game at home, around the table with friends. Source: `assets/brand/emblem.svg`; component: `Emblem` in
   `components/Brand.tsx`.
-- **Wordmark** — "Báhay" in Fraunces Bold, with *Filipino Mahjong* in brass
-  capitals between two brass rules. Component: `Wordmark`.
+- **Wordmark** — "Mahj" in Fraunces Bold over *with Friends* in Fraunces
+  italic, with *16-Tile Mahjong* in brass capitals between two brass rules. Component: `Wordmark`.
 
 Regenerate the app icon, splash, Android adaptive icon and favicon from the
 emblem with `node assets/brand/render.cjs`.
@@ -68,6 +67,14 @@ it stays readable when tiles overlap on the rack.
 
 ## Voice
 
-Warm, plain, a little bit Tita. "Pull up a chair." "Deal the first hand."
-"Your tiles are where you left them." Filipino terms stay in Filipino and are
-explained once, in place.
+Warm, plain, welcoming, and **English only** — every name, call and scoring
+line is the plain English word, so nobody is excluded or misnamed. "Pull up a
+chair." "Find a table." "Your tiles are where you left them." Traditional
+characters stay on the tile art itself, as on any mahjong set, with an English
+corner index on every tile.
+
+## Name check
+
+Before store submission, run a trademark search on "Mahj with Friends":
+Zynga publishes a family of "… With Friends" games (Words With Friends and
+others) and has defended that naming before.

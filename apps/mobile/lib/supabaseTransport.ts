@@ -151,6 +151,50 @@ export class SupabaseTransport implements RoomTransport {
   }
 }
 
+/** Sit down at any public table with a free chair — or open one — and return its code. */
+export async function quickPlayOnline(options: {
+  playerId: string;
+  name: string;
+}): Promise<{ code: string } | { error: string }> {
+  try {
+    const response = await fetch(roomEndpoint(), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ quickPlay: true, ...options }),
+    });
+    if (!response.ok) return { error: `server said ${response.status}` };
+    const payload = (await response.json()) as { ok: boolean; code?: string; error?: string };
+    if (!payload.ok || !payload.code) return { error: payload.error ?? 'could not find a table' };
+    return { code: payload.code };
+  } catch {
+    return { error: 'could not reach the tables' };
+  }
+}
+
+export type LeaderboardRow = { rank: number; name: string; points: number; wins: number };
+export type Leaderboard = {
+  top: LeaderboardRow[];
+  you: (LeaderboardRow & { hands: number }) | null;
+};
+
+/** The points table: the top players, and where you stand. */
+export async function fetchLeaderboard(playerId: string): Promise<Leaderboard | { error: string }> {
+  if (!onlinePlayAvailable()) return { error: 'Online play is not set up in this build yet.' };
+  try {
+    const response = await fetch(roomEndpoint(), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ leaderboard: true, playerId }),
+    });
+    if (!response.ok) return { error: `server said ${response.status}` };
+    const payload = (await response.json()) as { ok: boolean; leaderboard?: Leaderboard; error?: string };
+    if (!payload.ok || !payload.leaderboard) return { error: payload.error ?? 'could not load the points' };
+    return payload.leaderboard;
+  } catch {
+    return { error: 'could not reach the server' };
+  }
+}
+
 /** Create a room on the server and return its code. */
 export async function createOnlineRoom(options: {
   playerId: string;

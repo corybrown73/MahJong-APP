@@ -72,6 +72,10 @@ type GameStore = {
   pendingDiscard: { tileId: string; endsAt: number } | null;
   /** When the human's claim window closes, in epoch ms. */
   claimEndsAt: number | null;
+  /** How long that window was, so the bar can drain at the right rate. */
+  claimTotalMs: number;
+  /** The table is stopped until the player calls or passes ("wait for me"). */
+  claimWaiting: boolean;
   showHint: boolean;
   hasSavedGame: boolean;
 
@@ -163,11 +167,17 @@ export const useGame = create<GameStore>((set, get) => {
         }, hold + scaled(AUTO_WIN_MS, speed));
         return;
       }
-      // Only the player is left to answer: run a visible window, then pass for
-      // them. Apart from taking a win when asked to, this is the only thing the
-      // app ever does on their behalf.
-      const windowMs = scaled(motion.claimWindow, speed);
-      set({ claimEndsAt: Date.now() + hold + windowMs });
+      // Only the player is left to answer. By default the table simply waits
+      // for them: a call is never lost to a clock. With a timed window, pass
+      // for them when it runs out — apart from taking a win when asked to,
+      // the only thing the app ever does on their behalf.
+      const callTime = useSettings.getState().callTime;
+      if (callTime === 'wait') {
+        set({ claimEndsAt: null, claimWaiting: true });
+        return;
+      }
+      const windowMs = callTime * 1000;
+      set({ claimEndsAt: Date.now() + hold + windowMs, claimTotalMs: windowMs, claimWaiting: false });
       timer = setTimeout(() => {
         if (epoch !== myEpoch) return;
         set({ claimEndsAt: null });
@@ -176,7 +186,7 @@ export const useGame = create<GameStore>((set, get) => {
       return;
     }
 
-    set({ claimEndsAt: null });
+    set({ claimEndsAt: null, claimWaiting: false });
     const seat = currentSeat(state);
     if (seat === null) return;
 
@@ -248,7 +258,7 @@ export const useGame = create<GameStore>((set, get) => {
         };
       }
       if (event.type === 'KANG_DECLARED') {
-        const label = event.variant === 'secret' ? 'SECRET' : event.variant === 'sagasa' ? 'SAGASA' : 'KONG';
+        const label = event.variant === 'secret' ? 'SECRET KONG' : event.variant === 'sagasa' ? 'ADDED KONG' : 'KONG';
         return { seat: event.seat, headline: label, detail: faceLabel(event.face) };
       }
     }
@@ -260,8 +270,8 @@ export const useGame = create<GameStore>((set, get) => {
         if (winType === 'bunot' || winType === 'bisaklat') {
           return {
             seat: winner,
-            headline: winType === 'bisaklat' ? 'BISAKLAT' : 'MAHJONGG',
-            detail: winType === 'bisaklat' ? 'the dealt hand' : 'búnot — off the wall',
+            headline: winType === 'bisaklat' ? 'DEALT WIN' : 'MAHJONGG',
+            detail: winType === 'bisaklat' ? 'won on the deal' : 'self-drawn off the wall',
           };
         }
       }
@@ -286,6 +296,8 @@ export const useGame = create<GameStore>((set, get) => {
     selectedTileId: null,
     pendingDiscard: null,
     claimEndsAt: null,
+    claimTotalMs: 0,
+    claimWaiting: false,
     showHint: false,
     hasSavedGame: false,
 
@@ -306,6 +318,7 @@ export const useGame = create<GameStore>((set, get) => {
         selectedTileId: null,
         pendingDiscard: null,
         claimEndsAt: null,
+        claimWaiting: false,
         hasSavedGame: true,
       });
       persist(state);
@@ -331,6 +344,7 @@ export const useGame = create<GameStore>((set, get) => {
         selectedTileId: null,
         pendingDiscard: null,
         claimEndsAt: null,
+        claimWaiting: false,
         hasSavedGame: true,
       });
       advance();
@@ -438,6 +452,7 @@ export const useGame = create<GameStore>((set, get) => {
         selectedTileId: null,
         pendingDiscard: null,
         claimEndsAt: null,
+        claimWaiting: false,
         hasSavedGame: true,
       });
       persist(next);
@@ -450,7 +465,7 @@ export const useGame = create<GameStore>((set, get) => {
 
 function describeTileShort(tile: Tile): string {
   if (tile.kind === 'flower') return tile.face;
-  const names = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' } as const;
+  const names = { balls: 'dots', sticks: 'bamboo', chars: 'characters' } as const;
   return `${tile.rank} ${names[tile.suit]}`;
 }
 

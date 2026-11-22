@@ -573,21 +573,64 @@ function FlowerGlyph({
   const glyph = FLOWER_GLYPHS[tile.face] ?? '花';
   const tone =
     tile.face === 'red' ? palette.vermilion : tile.face === 'green' ? palette.jade : palette.inkSoft;
-  const size = Math.min(W * 0.72, F * 0.56);
+  const size = Math.min(W * 0.66, F * 0.5);
+  const index = FLOWER_INDEX[tile.face];
+  const indexSize = Math.max(8, W * 0.34);
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: F, alignItems: 'center', justifyContent: 'center' }]}>
-      <Text
-        allowFontScaling={false}
-        style={[
-          carvedText(size),
-          { fontSize: size, lineHeight: size * 1.1, color: tone, opacity: bold ? 1 : 0.85, fontWeight: '600' },
-        ]}
-      >
-        {glyph}
-      </Text>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: F }]}>
+      {/* An English corner index, like the numbers on the suit tiles. */}
+      {index ? (
+        <Text
+          allowFontScaling={false}
+          style={[
+            styles.index,
+            carvedText(indexSize),
+            {
+              left: W * 0.1,
+              top: W * 0.04,
+              fontSize: indexSize,
+              lineHeight: indexSize * 1.02,
+              color: tone,
+              fontFamily: type.display,
+            },
+          ]}
+        >
+          {index}
+        </Text>
+      ) : null}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: indexSize * 0.5 }}>
+        <Text
+          allowFontScaling={false}
+          style={[
+            carvedText(size),
+            { fontSize: size, lineHeight: size * 1.1, color: tone, opacity: bold ? 1 : 0.85, fontWeight: '600' },
+          ]}
+        >
+          {glyph}
+        </Text>
+      </View>
     </View>
   );
 }
+
+/** The corner index on a bonus tile: wind letter, dragon colour, season number. */
+const FLOWER_INDEX: Record<string, string> = {
+  east: 'E',
+  south: 'S',
+  west: 'W',
+  north: 'N',
+  red: 'R',
+  green: 'G',
+  white: 'W',
+  spring: '1',
+  summer: '2',
+  autumn: '3',
+  winter: '4',
+  plum: '1',
+  orchid: '2',
+  chrysanthemum: '3',
+  bamboo: '4',
+};
 
 /**
  * A tile standing on its edge, seen from straight above — what you see of the

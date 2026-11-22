@@ -64,9 +64,13 @@ export type TableViewProps = {
   settlement: Settlement | null;
   /** Which seats the table is waiting on, for the lit nameplate and wind. */
   waiting: SeatId[];
-  /** Shown under the header: "waiting for Tita", a reconnect notice, and so on. */
+  /** Shown under the header: "waiting for Auntie", a reconnect notice, and so on. */
   statusLine?: string | null;
   canDealNextHand: boolean;
+  /** Replaces the next-hand button's words, e.g. a countdown when the table deals itself. */
+  nextHandLabel?: string;
+  /** Points you earned this hand, at a public table. */
+  pointsEarned?: number | null;
   /** The session has run its rounds: the win screen shows the final standing. */
   sessionOver?: boolean;
   showHint: boolean;
@@ -86,6 +90,10 @@ export type TableViewProps = {
 };
 
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
+
+/** The pace button cycles slow → medium → fast, mid-hand, without leaving the table. */
+const PACE_LABEL = { relaxed: 'Slow', normal: 'Medium', fast: 'Fast' } as const;
+const NEXT_PACE = { relaxed: 'normal', normal: 'fast', fast: 'relaxed' } as const;
 
 const KEYBOARD_HELP =
   'Keyboard: ← → choose a tile · Enter discard it · Esc cancel or undo · ' +
@@ -199,7 +207,7 @@ export function TableView(props: TableViewProps) {
     const wind = WIND_NAMES[seatWind(target, view.dealerSeat)];
     const melds = player.melds.map((m) => describeMeld(m as Meld)).join('; ');
     setNote(
-      `${names[target]} — ${wind}${target === view.dealerSeat ? ' (máno)' : ''}. ` +
+      `${names[target]} — ${wind}${target === view.dealerSeat ? ' (dealer)' : ''}. ` +
         `${player.concealedCount} tiles hidden, ${player.flowers.length} flowers, ` +
         `${player.chips >= 0 ? '+' : '−'}${Math.abs(player.chips).toFixed(2)} chips.` +
         (melds ? ` Showing: ${melds}.` : ''),
@@ -464,10 +472,14 @@ export function TableView(props: TableViewProps) {
             <View style={styles.tools}>
               <Tool label="Sort" onPress={props.onSort} />
               <Tool label={showHint ? 'Hint ▾' : 'Hint'} onPress={props.onToggleHint} />
-              <Tool label={`花 ${view.flowers.length}`} onPress={() => describeSeat(seat)} />
+              <Tool label={`✿ ${view.flowers.length}`} onPress={() => describeSeat(seat)} />
               <Tool
                 label={`Coach · ${settings.coachMode ? 'on' : 'off'}`}
                 onPress={() => settings.set('coachMode', !settings.coachMode)}
+              />
+              <Tool
+                label={`Pace · ${PACE_LABEL[settings.speed]}`}
+                onPress={() => settings.set('speed', NEXT_PACE[settings.speed])}
               />
               {showKeys ? <Tool label="Keys" onPress={() => setNote(KEYBOARD_HELP)} /> : null}
             </View>
@@ -508,7 +520,10 @@ export function TableView(props: TableViewProps) {
           winnerHand={settlement.winnerHand ?? null}
           onNextHand={props.onNextHand}
           onLeave={props.onLeave}
-          nextHandLabel={props.canDealNextHand ? 'Next hand' : 'Waiting for the host…'}
+          nextHandLabel={
+            props.nextHandLabel ?? (props.canDealNextHand ? 'Next hand' : 'Waiting for the host…')
+          }
+          pointsEarned={props.pointsEarned ?? null}
           nextHandDisabled={!props.canDealNextHand}
           finalStanding={
             props.sessionOver
@@ -580,9 +595,9 @@ function declarationLabel(action: Action): string {
     case 'DECLARE_TODAS':
       return 'MAHJONGG';
     case 'SECRET_KANG':
-      return `SECRET · ${faceLabel({ suit: action.suit, rank: action.rank })}`;
+      return `SECRET KONG · ${faceLabel({ suit: action.suit, rank: action.rank })}`;
     case 'SAGASA':
-      return `SAGASA · ${faceLabel({ suit: action.suit, rank: action.rank })}`;
+      return `ADD TO KONG · ${faceLabel({ suit: action.suit, rank: action.rank })}`;
     default:
       return action.type;
   }
@@ -590,7 +605,7 @@ function declarationLabel(action: Action): string {
 
 export function describeShort(tile: TileModel): string {
   if (tile.kind === 'flower') return tile.face;
-  const names = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' } as const;
+  const names = { balls: 'dots', sticks: 'bamboo', chars: 'characters' } as const;
   return `${tile.rank} ${names[tile.suit]}`;
 }
 
@@ -695,7 +710,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     zIndex: -1,
   },
-  tools: { flexDirection: 'row', gap: space.sm, justifyContent: 'center' },
+  tools: {
+    flexDirection: 'row',
+    gap: space.sm,
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    paddingHorizontal: space.sm,
+  },
   tool: {
     paddingVertical: 6,
     paddingHorizontal: space.md,

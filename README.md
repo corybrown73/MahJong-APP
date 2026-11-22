@@ -1,21 +1,23 @@
-# Báhay — Filipino Mahjong
+# Mahj with Friends
 
-A game of Filipino (16-tile) mahjong for **the browser and for phones**:
-five *báhay* and an eye, sixteen-tile hands, four players, and every call
-announced slowly enough that a beginner can follow the whole hand.
+16-tile mahjong for **the browser and for phones**: five sets and a pair,
+sixteen-tile hands, four players, and every call announced slowly enough
+that a beginner can follow the whole hand.
 
-One codebase, three ways to play:
+Three ways to play:
 
-- **In a browser** — desktop or phone, nothing to install. Keyboard play on
-  desktop; add it to a home screen and it opens full screen and works offline.
-- **The iPhone app** and **the Android app** — the same game, built with Expo.
+- **Against the computer** — Auntie, Neighbor and Grandpa, each with their own
+  style. The table waits for you whenever you can call, and the pace is yours
+  to change mid-game.
+- **With friends** — open a private table, tap *Invite friends*, and anyone
+  who opens the link drops straight into your room. You set the table: time
+  to call, time to discard, how fast the computer players move, auto-deal.
+- **With anyone** — *Find a table* seats you at an open table with other
+  players. Empty chairs fill with the computer after 30 seconds, and every
+  hand earns points for the leaderboard.
 
-Every version plays the same rules and can sit at the same online table.
-
-Built for Filipino mahjong first — not a reskinned Chinese engine. Winds and
-dragons are bonus tiles (*bulaklák*), the wall is one circle consumed from
-both ends, and the ambitions (*búnot*, *escaléra*, *siete pares*, *sagása*,
-*bisaklát*…) pay exactly the way the family table pays them.
+Every version — browser, iPhone, Android — plays the same rules and sits at
+the same tables.
 
 ## Layout
 
@@ -109,6 +111,13 @@ variable `SUPABASE_PROJECT_REF`. For phone builds, set
 public values), or `EXPO_PUBLIC_ROOM_URL` for a self-hosted room server
 (`pnpm room:dev` runs one locally). Without any of them the practice table —
 the same room code, run on the device — still works.
+
+### Points at open tables
+
+A win is worth 10, plus 5 for drawing it yourself and 5 for each big hand
+(All pong, Straight, 7 Pairs, Same suit, All down, No flowers). Everyone else
+who plays the hand out gets 1. Points are recorded by the server, once per
+hand, and the leaderboard shows names and points only.
 
 ## What the player is promised
 

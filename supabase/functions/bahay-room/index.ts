@@ -31,6 +31,27 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
   auth: { persistSession: false },
 });
 
+type StoredState = {
+  code: string;
+  version: number;
+  kind?: string;
+  status: string;
+  seats: { kind: string }[];
+};
+
+/** The columns the matchmaker filters on, kept in step with the game state. */
+function listing(room: StoredState) {
+  return {
+    is_public: room.kind === 'public',
+    status: room.status,
+    open_seats: room.seats.filter((seat) => seat.kind === 'open').length,
+    house_seats: room.seats.filter((seat) => seat.kind === 'ai').length,
+  };
+}
+
+const PLAYERS = 'bahay_players';
+const PUBLIC_STALE_MS = 5 * 60_000;
+
 const store = {
   async load(code: string) {
     const { data, error } = await db
@@ -43,10 +64,15 @@ const store = {
   },
 
   /** Optimistic concurrency: four phones polling one table will collide. */
-  async save(room: { code: string; version: number }, expectedVersion: number) {
+  async save(room: StoredState, expectedVersion: number) {
     const { data, error } = await db
       .from(TABLE)
-      .update({ state: room, version: room.version, updated_at: new Date().toISOString() })
+      .update({
+        state: room,
+        version: room.version,
+        updated_at: new Date().toISOString(),
+        ...listing(room),
+      })
       .eq('code', room.code)
       .eq('version', expectedVersion)
       .select('code');
@@ -54,10 +80,10 @@ const store = {
     return (data?.length ?? 0) > 0;
   },
 
-  async insert(room: { code: string; version: number }) {
+  async insert(room: StoredState) {
     const { error } = await db
       .from(TABLE)
-      .insert({ code: room.code, state: room, version: room.version });
+      .insert({ code: room.code, state: room, version: room.version, ...listing(room) });
     if (!error) return true;
     // A code collision is expected now and then: say so and let the caller
     // try another code. Anything else — a missing table, a bad key — is a
@@ -68,6 +94,72 @@ const store = {
 
   async sweep(olderThan: number) {
     await db.from(TABLE).delete().lt('updated_at', new Date(olderThan).toISOString());
+  },
+
+  /** Recently active public tables with a chair a newcomer could take. */
+  async findPublic(now: number) {
+    const { data, error } = await db
+      .from(TABLE)
+      .select('state, version')
+      .eq('is_public', true)
+      .gt('updated_at', new Date(now - PUBLIC_STALE_MS).toISOString())
+      .or('and(status.eq.lobby,open_seats.gt.0),and(status.eq.playing,house_seats.gt.0)')
+      .order('updated_at', { ascending: false })
+      .limit(10);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({ room: row.state, version: row.version }));
+  },
+
+  async award(entries: { playerId: string; name: string; points: number; won: boolean }[]) {
+    for (const entry of entries) {
+      const { error } = await db.rpc('bahay_award', {
+        p_player_id: entry.playerId,
+        p_name: entry.name,
+        p_points: entry.points,
+        p_won: entry.won,
+      });
+      if (error) throw new Error(error.message);
+    }
+  },
+
+  /** Names and points only: a player id never leaves the server. */
+  async leaderboard(playerId: string, limit: number) {
+    const { data: top, error } = await db
+      .from(PLAYERS)
+      .select('name, points, hands_won')
+      .order('points', { ascending: false })
+      .order('updated_at', { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+
+    const rankOf = async (points: number) => {
+      const { count } = await db
+        .from(PLAYERS)
+        .select('player_id', { count: 'exact', head: true })
+        .gt('points', points);
+      return (count ?? 0) + 1;
+    };
+
+    const rows = [];
+    for (const row of top ?? []) {
+      rows.push({ rank: await rankOf(row.points), name: row.name, points: row.points, wins: row.hands_won });
+    }
+
+    const { data: mine } = await db
+      .from(PLAYERS)
+      .select('name, points, hands_won, hands_played')
+      .eq('player_id', playerId)
+      .maybeSingle();
+    const you = mine
+      ? {
+          rank: await rankOf(mine.points),
+          name: mine.name,
+          points: mine.points,
+          wins: mine.hands_won,
+          hands: mine.hands_played,
+        }
+      : null;
+    return { top: rows, you };
   },
 };
 

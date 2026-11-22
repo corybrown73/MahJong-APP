@@ -15,17 +15,31 @@ export default function SettingsScreen() {
       <Card>
         <Term>Pace</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          Relaxed is the default: slow enough to follow every discard and call.
+          Slow is the default: time to follow every discard and call.
         </Muted>
         <Choice
           label=""
           value={settings.speed}
           options={[
-            { value: 'relaxed' as const, label: 'Relaxed' },
-            { value: 'normal' as const, label: 'Normal' },
+            { value: 'relaxed' as const, label: 'Slow' },
+            { value: 'normal' as const, label: 'Medium' },
             { value: 'fast' as const, label: 'Fast' },
           ]}
           onChange={(value) => settings.set('speed', value)}
+        />
+        <Muted style={{ fontSize: fontSize.small }}>
+          Change it mid-game with the Pace button under your tiles.
+        </Muted>
+        <Choice
+          label="When you can pong, chow or kong"
+          value={settings.callTime}
+          options={[
+            { value: 'wait' as const, label: 'Wait for me' },
+            { value: 8 as const, label: '8 sec' },
+            { value: 5 as const, label: '5 sec' },
+            { value: 3 as const, label: '3 sec' },
+          ]}
+          onChange={(value) => settings.set('callTime', value)}
         />
       </Card>
 
@@ -95,18 +109,6 @@ export default function SettingsScreen() {
           value={settings.coachMode}
           onChange={(value) => settings.set('coachMode', value)}
         />
-        <Choice
-          label="Language"
-          value={settings.language}
-          options={[
-            { value: 'en' as const, label: 'English' },
-            { value: 'tl' as const, label: 'Tagalog' },
-          ]}
-          onChange={(value) => settings.set('language', value)}
-        />
-        <Muted style={{ fontSize: fontSize.small }}>
-          The table's own words stay put either way — mahjongg, bunot, báhay, sagasa.
-        </Muted>
       </Card>
     </Screen>
   );

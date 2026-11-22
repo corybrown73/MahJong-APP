@@ -130,7 +130,7 @@ export function Title({ children, style }: TextProps) {
   );
 }
 
-/** Labels and Filipino terms: small caps in brass, widely spaced. */
+/** Labels: small caps in brass, widely spaced. */
 export function Term({ children, style }: TextProps) {
   const palette = usePalette();
   return (

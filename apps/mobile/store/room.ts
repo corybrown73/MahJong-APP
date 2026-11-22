@@ -11,7 +11,7 @@
 import { create } from 'zustand';
 import type { Action, CallType, Ruleset, SeatId } from '@bahay/engine';
 import { legalActions, publicView, reduce } from '@bahay/engine';
-import type { RoomCommand, RoomView } from '@bahay/room';
+import type { RoomCommand, RoomSettings, RoomView } from '@bahay/room';
 import type { Difficulty } from '@bahay/ai';
 import { getIdentity } from '../lib/identity';
 import { LocalTransport, type RoomTransport, type TransportStatus } from '../lib/transport';
@@ -19,6 +19,7 @@ import {
   createOnlineRoom,
   onlinePlayAvailable,
   SupabaseTransport,
+  quickPlayOnline,
 } from '../lib/supabaseTransport';
 import { motion, speedMultiplier } from '../theme/tokens';
 import { useSettings } from './settings';
@@ -47,6 +48,10 @@ type RoomStore = {
   hostLocal: (ruleset?: Ruleset) => Promise<void>;
   hostOnline: (ruleset: Ruleset) => Promise<string | null>;
   joinOnline: (code: string) => Promise<boolean>;
+  /** Sit down with anyone: a public table with a free chair, or a new one. */
+  quickPlay: () => Promise<string | null>;
+  /** Host only: how the table runs — call time, turn clock, pace, auto-deal. */
+  setTableSettings: (settings: Partial<RoomSettings>) => void;
   leave: () => void;
 
   fillSeat: (seat: SeatId, difficulty: Difficulty) => void;
@@ -119,14 +124,14 @@ export const useRoom = create<RoomStore>((set, get) => {
         return {
           seat: event.seat,
           headline: 'MAHJONGG',
-          detail: 'búnot — off the wall',
+          detail: 'self-drawn off the wall',
         };
       }
       if (action.type === 'SECRET_KANG' || action.type === 'SAGASA') {
         lastEventAt = event.at;
         return {
           seat: event.seat,
-          headline: action.type === 'SAGASA' ? 'SAGASA' : 'SECRET',
+          headline: action.type === 'SAGASA' ? 'ADDED KONG' : 'SECRET KONG',
           detail: view.seats[event.seat]?.name ?? '',
         };
       }
@@ -244,6 +249,28 @@ export const useRoom = create<RoomStore>((set, get) => {
       set({ joinError: null });
       return created.code;
     },
+
+    quickPlay: async () => {
+      if (!onlinePlayAvailable()) {
+        set({ joinError: 'Online play is not set up in this build yet.' });
+        return null;
+      }
+      get().leave();
+      const identity = await getIdentity();
+      const found = await quickPlayOnline({ playerId: identity.playerId, name: identity.name });
+      if ('error' in found) {
+        set({ joinError: found.error });
+        return null;
+      }
+      rackOrder = [];
+      recordedHand = null;
+      lastEventAt = 0;
+      attach(new SupabaseTransport({ code: found.code, playerId: identity.playerId, name: identity.name }));
+      set({ joinError: null });
+      return found.code;
+    },
+
+    setTableSettings: (settings) => void command({ type: 'SET_SETTINGS', settings } as never),
 
     joinOnline: async (code) => {
       if (!onlinePlayAvailable()) {
@@ -457,6 +484,6 @@ export { publicView, reduce };
 
 function describeTileShort(tile: { kind: string; suit?: string; rank?: number; face?: string }): string {
   if (tile.kind !== 'suited') return tile.face ?? 'flower';
-  const names: Record<string, string> = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' };
+  const names: Record<string, string> = { balls: 'dots', sticks: 'bamboo', chars: 'characters' };
   return `${tile.rank} ${names[tile.suit ?? ''] ?? ''}`.trim();
 }

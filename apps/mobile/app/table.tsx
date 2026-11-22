@@ -31,17 +31,22 @@ export default function SoloTableScreen() {
   const [claimProgress, setClaimProgress] = useState<number | null>(null);
 
   useEffect(() => {
+    // Waiting for the player: the bar sits full and the PASS button is live.
+    if (game.claimWaiting) {
+      setClaimProgress(1);
+      return;
+    }
     if (!game.claimEndsAt) {
       setClaimProgress(null);
       return;
     }
-    const total = motion.claimWindow * speedMultiplier[speed];
+    const total = game.claimTotalMs || motion.claimWindow * speedMultiplier[speed];
     const id = setInterval(() => {
       const left = (game.claimEndsAt ?? 0) - Date.now();
       setClaimProgress(Math.max(0, Math.min(1, left / total)));
     }, 60);
     return () => clearInterval(id);
-  }, [game.claimEndsAt, speed]);
+  }, [game.claimEndsAt, game.claimTotalMs, game.claimWaiting, speed]);
 
   const names = useMemo(() => seatNames(game.difficulties), [game.difficulties]);
   const legal: Action[] = useMemo(
@@ -92,6 +97,7 @@ export default function SoloTableScreen() {
       pendingDiscard={!!game.pendingDiscard}
       settlement={state.phase.name === 'HAND_OVER' ? state.phase.settlement : null}
       waiting={waiting}
+      statusLine={game.claimWaiting ? 'Your call — pong, chow, kong, or pass' : null}
       canDealNextHand={!sessionOver}
       sessionOver={sessionOver}
       showHint={game.showHint}

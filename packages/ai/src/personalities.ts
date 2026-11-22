@@ -29,7 +29,7 @@ export type Personality = {
 
 export const TITA: Personality = {
   id: 'tita',
-  name: 'Tita',
+  name: 'Auntie',
   blurb: 'Plays fast and cheerful. Chases whatever she just drew.',
   weights: { w1: 10, w2: 1.5, w3: 0, w4: 0 },
   missesCallChance: 0.3,
@@ -40,8 +40,8 @@ export const TITA: Personality = {
 
 export const KAPITBAHAY: Personality = {
   id: 'kapitbahay',
-  name: 'Kapitbahay',
-  blurb: 'Solid, steady neighbour. Takes most calls, sometimes over-chases.',
+  name: 'Neighbor',
+  blurb: 'Solid, steady neighbor. Takes most calls, sometimes over-chases.',
   weights: { w1: 10, w2: 1.5, w3: 2, w4: 3 },
   missesCallChance: 0.08,
   thinkMs: [500, 1200],
@@ -51,7 +51,7 @@ export const KAPITBAHAY: Personality = {
 
 export const LOLO: Personality = {
   id: 'lolo',
-  name: 'Lolo',
+  name: 'Grandpa',
   blurb: 'Forty years at this table. Counts your discards.',
   weights: { w1: 10, w2: 1.5, w3: 2, w4: 6 },
   missesCallChance: 0,

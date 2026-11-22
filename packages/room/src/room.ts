@@ -19,19 +19,53 @@ import {
 import { decide, PERSONALITIES, type Difficulty } from '@bahay/ai';
 import type {
   CommandResult,
+  HousePace,
   Occupant,
   PlayerId,
+  PointsAward,
   Room,
   RoomCommand,
   RoomEvent,
+  RoomKind,
+  RoomSettings,
   RoomView,
   SeatView,
 } from './types.js';
 
 export const SEATS: SeatId[] = [0, 1, 2, 3];
 
-/** How long a claim window stays open online. Longer than solo: people and networks. */
-export const CLAIM_WINDOW_MS = 4_000;
+/** How long a claim window stays open online by default. Longer than solo: people and networks. */
+export const CLAIM_WINDOW_MS = 6_000;
+/** A public table waits this long for strangers before the house fills the chairs and deals. */
+export const PUBLIC_FILL_MS = 30_000;
+/** A public table nobody has touched in this long is not offered to new players. */
+export const PUBLIC_STALE_MS = 5 * 60_000;
+
+/** How each house pace scales the computer players' thinking time. */
+const PACE: Record<HousePace, number> = { slow: 1.6, medium: 1, fast: 0.55 };
+
+export function defaultSettings(kind: RoomKind): RoomSettings {
+  return kind === 'public'
+    ? // Strangers: nobody may stall the table, and the hands keep coming.
+      { callSeconds: CLAIM_WINDOW_MS / 1000, turnSeconds: 30, housePace: 'medium', autoDealSeconds: 12 }
+    : // Friends: no clocks on your own turn, and the host deals.
+      { callSeconds: CLAIM_WINDOW_MS / 1000, turnSeconds: 0, housePace: 'medium', autoDealSeconds: 0 };
+}
+
+/** Keep a host's settings within sensible bounds, whatever a client sends. */
+export function sanitizeSettings(base: RoomSettings, patch: Partial<RoomSettings>): RoomSettings {
+  const clamp = (n: unknown, lo: number, hi: number, fallback: number) =>
+    typeof n === 'number' && Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n))) : fallback;
+  const zeroOr = (n: unknown, lo: number, hi: number, fallback: number) =>
+    n === 0 ? 0 : clamp(n, lo, hi, fallback);
+  const pace = patch.housePace;
+  return {
+    callSeconds: clamp(patch.callSeconds, 3, 20, base.callSeconds),
+    turnSeconds: zeroOr(patch.turnSeconds, 15, 120, base.turnSeconds),
+    housePace: pace === 'slow' || pace === 'medium' || pace === 'fast' ? pace : base.housePace,
+    autoDealSeconds: zeroOr(patch.autoDealSeconds, 5, 60, base.autoDealSeconds),
+  };
+}
 /** How long the table waits for a dropped player before the AI covers for them. */
 export const DISCONNECT_GRACE_MS = 8_000;
 /** How long their seat is held before anyone else may take it. */
@@ -106,12 +140,19 @@ export function createRoom(options: {
   ruleset?: Ruleset;
   seed?: string;
   at: number;
+  kind?: RoomKind;
 }): Room {
   const seed = options.seed ?? `room-${options.at}-${options.hostId}`;
+  const kind = options.kind ?? 'private';
+  const ruleset = cloneRuleset(options.ruleset ?? STANDARD);
+  // Public tables play the standard rules, open-ended: people come and go.
+  if (kind === 'public') ruleset.roundsPerGame = 0;
   const room: Room = {
     code: options.code ?? generateRoomCode(seed),
+    kind,
+    settings: defaultSettings(kind),
     hostId: options.hostId,
-    ruleset: cloneRuleset(options.ruleset ?? STANDARD),
+    ruleset,
     seats: [
       { kind: 'human', playerId: options.hostId, name: options.hostName, connected: true, lastSeenAt: options.at },
       { kind: 'open' },
@@ -129,13 +170,33 @@ export function createRoom(options: {
     claimDeadline: null,
     nextActionAt: null,
     events: [],
+    startsAt: kind === 'public' ? options.at + PUBLIC_FILL_MS : null,
+    lastAwards: null,
   };
   return room;
 }
 
+/** Is this public table one a newcomer could sit down at right now? */
+export function canJoinPublic(room: Room, at: number): boolean {
+  if (room.kind !== 'public' || at - room.updatedAt > PUBLIC_STALE_MS) return false;
+  if (room.status === 'lobby') return SEATS.some((seat) => room.seats[seat].kind === 'open');
+  // Mid-game, a newcomer takes over one of the house's chairs.
+  if (room.status === 'playing') return SEATS.some((seat) => room.seats[seat].kind === 'ai');
+  return false;
+}
+
+/** Humans at the table, for matchmaking and for starting a full table at once. */
+export function humanCount(room: Room): number {
+  return SEATS.filter((seat) => room.seats[seat].kind === 'human').length;
+}
+
 function clone(room: Room): Room {
+  // Rooms stored by an older build have no kind or settings yet.
+  const kind = room.kind ?? 'private';
   return {
     ...room,
+    kind,
+    settings: { ...defaultSettings(kind), ...room.settings },
     ruleset: cloneRuleset(room.ruleset),
     seats: [...room.seats] as Room['seats'],
     events: [...room.events],
@@ -175,7 +236,11 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
         push(room, { type: 'RECONNECTED', seat: existing, name: command.name, at });
         return finish(room, at);
       }
-      const open = SEATS.find((seat) => canTakeSeat(room, seat, at));
+      // An empty chair first; at a public table mid-game, a chair the house is
+      // keeping warm. You pick up that hand exactly where the house left it.
+      const open =
+        SEATS.find((seat) => room.seats[seat].kind === 'open' && canTakeSeat(room, seat, at)) ??
+        SEATS.find((seat) => canTakeSeat(room, seat, at));
       if (open === undefined) return fail(input, 'the table is full');
       room.seats[open] = {
         kind: 'human',
@@ -195,8 +260,13 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
       if (occupant.kind !== 'human') return fail(input, 'seat is not yours');
       if (room.status === 'lobby') {
         room.seats[seat] = { kind: 'open' };
+      } else if (room.kind === 'public') {
+        // Strangers do not wait for each other: the house takes the chair now,
+        // and the next person to sit down takes it from the house.
+        room.seats[seat] = houseOccupant(room, seat);
       } else {
-        // Mid-hand: hold the seat and let the AI cover, so the table plays on.
+        // Mid-hand among friends: hold the seat and let the AI cover, so the
+        // table plays on and they can come back to their own tiles.
         room.seats[seat] = { ...occupant, connected: false, lastSeenAt: at };
       }
       push(room, { type: 'LEFT', seat, name: occupant.name, at });
@@ -215,6 +285,7 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
     }
 
     case 'FILL_SEAT': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
       if (command.playerId !== room.hostId) return fail(input, 'only the host may fill a seat');
       if (room.status !== 'lobby') return fail(input, 'the hand has started');
       if (room.seats[command.seat].kind === 'human') return fail(input, 'someone is sitting there');
@@ -226,6 +297,7 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
     }
 
     case 'OPEN_SEAT': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
       if (command.playerId !== room.hostId) return fail(input, 'only the host may open a seat');
       if (room.status !== 'lobby') return fail(input, 'the hand has started');
       if (room.seats[command.seat].kind === 'human') return fail(input, 'someone is sitting there');
@@ -234,6 +306,7 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
     }
 
     case 'SET_RULESET': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
       if (command.playerId !== room.hostId) return fail(input, 'only the host sets the rules');
       if (room.status !== 'lobby') return fail(input, 'the hand has started');
       room.ruleset = cloneRuleset(command.ruleset);
@@ -241,29 +314,17 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
     }
 
     case 'START': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
       if (command.playerId !== room.hostId) return fail(input, 'only the host may start');
       if (room.status !== 'lobby') return fail(input, 'already started');
-      // Any seat still open when the host starts is filled by the house — each
-      // by a different neighbour, so the table can tell them apart.
-      {
-        const taken = namesAtTable(room);
-        let next = 0;
-        for (const seat of SEATS) {
-          if (room.seats[seat].kind !== 'open') continue;
-          const rotation = HOUSE_ROTATION.slice(next).concat(HOUSE_ROTATION.slice(0, next));
-          const difficulty =
-            rotation.find((d) => !taken.has(PERSONALITIES[d].name)) ?? rotation[0];
-          next = (next + 1) % HOUSE_ROTATION.length;
-          const name = distinctName(PERSONALITIES[difficulty].name, taken);
-          taken.add(name);
-          room.seats[seat] = { kind: 'ai', difficulty, name };
-        }
-      }
-      room.game = createGame({ seed: `${room.seed}:1`, ruleset: cloneRuleset(room.ruleset) });
-      room.status = 'playing';
-      markPhase(room, at);
-      push(room, { type: 'STARTED', at });
-      noteHandOver(room, at);
+      startGame(room, at);
+      return finish(room, at);
+    }
+
+    case 'SET_SETTINGS': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
+      if (command.playerId !== room.hostId) return fail(input, 'only the host sets up the table');
+      room.settings = sanitizeSettings(room.settings, command.settings ?? {});
       return finish(room, at);
     }
 
@@ -280,11 +341,11 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
     }
 
     case 'NEXT_HAND': {
+      if (room.kind === 'public') return fail(input, 'the house runs public tables');
       if (command.playerId !== room.hostId) return fail(input, 'only the host deals the next hand');
       if (!room.game || room.game.phase.name !== 'HAND_OVER') return fail(input, 'the hand is not over');
       if (isLastHand(room.game)) return fail(input, 'the session is over');
-      room.game = engineNextHand(room.game);
-      markPhase(room, at);
+      dealNext(room, at);
       return finish(room, at);
     }
 
@@ -304,8 +365,53 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
   }
 }
 
+/** Fill every empty chair with the house — each a different neighbour — and deal. */
+function startGame(room: Room, at: number): void {
+  for (const seat of SEATS) {
+    if (room.seats[seat].kind === 'open') room.seats[seat] = houseOccupant(room, seat);
+  }
+  room.game = createGame({ seed: `${room.seed}:1`, ruleset: cloneRuleset(room.ruleset) });
+  room.status = 'playing';
+  room.startsAt = null;
+  markPhase(room, at);
+  push(room, { type: 'STARTED', at });
+  noteHandOver(room, at);
+}
+
+function dealNext(room: Room, at: number): void {
+  if (!room.game) return;
+  room.game = engineNextHand(room.game);
+  markPhase(room, at);
+  // A hand can end on the deal itself (a dealt win), so check straight away.
+  noteHandOver(room, at);
+}
+
+/** A house player for `seat`, with a name nobody else at the table has. */
+function houseOccupant(room: Room, seat: SeatId): Occupant {
+  const taken = namesAtTable(room);
+  const occupant = room.seats[seat];
+  if (occupant.kind !== 'open') taken.delete(occupantName(occupant));
+  const difficulty =
+    HOUSE_ROTATION.find((d) => !taken.has(PERSONALITIES[d].name)) ??
+    HOUSE_ROTATION[seat % HOUSE_ROTATION.length];
+  return { kind: 'ai', difficulty, name: distinctName(PERSONALITIES[difficulty].name, taken) };
+}
+
 function finish(room: Room, at: number, changedByTick = true): CommandResult {
   ensureHost(room, at);
+  // A public table that fills with people deals at once; until then the clock
+  // to fill it with the house runs from whenever someone first sat down.
+  if (room.kind === 'public' && room.status === 'lobby') {
+    const people = humanCount(room);
+    if (people === 4) {
+      startGame(room, at);
+      changedByTick = true;
+    } else if (people === 0) {
+      room.startsAt = null;
+    } else if (!room.startsAt) {
+      room.startsAt = at + PUBLIC_FILL_MS;
+    }
+  }
   recomputeTimers(room, at);
   if (!changedByTick) return { room, changed: false };
   return accept(room, at);
@@ -340,7 +446,7 @@ function ensureHost(room: Room, at: number): void {
 function canTakeSeat(room: Room, seat: SeatId, at: number): boolean {
   const occupant = room.seats[seat];
   if (occupant.kind === 'open') return true;
-  if (occupant.kind === 'ai') return room.status === 'lobby';
+  if (occupant.kind === 'ai') return room.status === 'lobby' || room.kind === 'public';
   // A disconnected player keeps their seat until the hold expires.
   return !occupant.connected && at - occupant.lastSeenAt > SEAT_HOLD_MS;
 }
@@ -399,8 +505,50 @@ function markPhase(room: Room, at: number): void {
 
 function noteHandOver(room: Room, at: number): void {
   if (room.game?.phase.name === 'HAND_OVER') {
-    push(room, { type: 'HAND_OVER', settlement: room.game.phase.settlement, at });
+    const settlement = room.game.phase.settlement;
+    push(room, { type: 'HAND_OVER', settlement, at });
+    if (room.kind === 'public') {
+      room.lastAwards = { handNumber: room.game.handNumber, entries: scoreHand(room, settlement) };
+    }
   }
+}
+
+/** Points for a win, on top of the base. */
+export const POINTS = {
+  win: 10,
+  selfDraw: 5,
+  bigHand: 5,
+  /** Everyone else who saw the hand through. */
+  played: 1,
+} as const;
+
+/**
+ * Points for one hand at a public table. A win is worth 10, plus 5 for drawing
+ * it yourself and 5 for each big hand in it (the table's majors: All pong,
+ * Straight, 7 Pairs, Same suit, All down, No flowers). Everyone else who played
+ * the hand out gets 1. Only people earn points; the house plays for nothing.
+ */
+export function scoreHand(room: Room, settlement: Settlement): PointsAward[] {
+  const winners = new Map<SeatId, Settlement>();
+  if (settlement.winner !== null) winners.set(settlement.winner, settlement);
+  for (const other of settlement.coWinners ?? []) {
+    if (other.winner !== null) winners.set(other.winner, other);
+  }
+  const majors = new Set(room.ruleset.jaiAlai.majors);
+  const entries: PointsAward[] = [];
+  for (const seat of SEATS) {
+    const occupant = room.seats[seat];
+    if (occupant.kind !== 'human') continue;
+    const won = winners.get(seat);
+    let points: number = POINTS.played;
+    if (won) {
+      points = POINTS.win;
+      if (won.winType === 'bunot' || won.winType === 'bisaklat') points += POINTS.selfDraw;
+      points += POINTS.bigHand * won.items.filter((item) => majors.has(item.ambition)).length;
+    }
+    entries.push({ seat, playerId: occupant.playerId, name: occupant.name, points, won: !!won });
+  }
+  return entries;
 }
 
 function sameAction(a: Action, b: Action): boolean {
@@ -415,11 +563,23 @@ function sameAction(a: Action, b: Action): boolean {
   return true;
 }
 
-/** A seat the server should play for: an AI, or a human who has dropped. */
+/** When the player to act runs out of time, if the table keeps a turn clock. */
+function turnDeadlineOf(room: Room): { seat: SeatId; at: number } | null {
+  const phase = room.game?.phase;
+  if (!phase || phase.name !== 'AWAITING_DISCARD' || room.settings.turnSeconds <= 0) return null;
+  return { seat: phase.seat, at: room.phaseSince + room.settings.turnSeconds * 1000 };
+}
+
+/**
+ * A seat the server should play for: an AI, a human who has dropped, or a
+ * human whose turn clock has run out — the house plays that one turn for them.
+ */
 function isCoveredByHouse(room: Room, seat: SeatId, at: number): boolean {
   const occupant = room.seats[seat];
   if (occupant.kind === 'ai') return true;
   if (occupant.kind === 'open') return true;
+  const clock = turnDeadlineOf(room);
+  if (clock && clock.seat === seat && at >= clock.at) return true;
   // Said goodbye: a short grace in case they are only switching networks.
   if (!occupant.connected) return at - occupant.lastSeenAt > DISCONNECT_GRACE_MS;
   // Never said goodbye, but has stopped talking to the table entirely.
@@ -460,7 +620,18 @@ export function waitingSeats(room: Room): SeatId[] {
 function recomputeTimers(room: Room, at: number): void {
   room.claimDeadline = null;
   room.nextActionAt = null;
-  if (!room.game || room.status !== 'playing' || room.game.phase.name === 'HAND_OVER') return;
+  if (room.status === 'lobby' && room.kind === 'public' && room.startsAt) {
+    room.nextActionAt = room.startsAt;
+    return;
+  }
+  if (!room.game || room.status !== 'playing') return;
+  if (room.game.phase.name === 'HAND_OVER') {
+    // Tables that deal themselves: the next hand after a beat to read the score.
+    if (room.settings.autoDealSeconds > 0 && !isLastHand(room.game)) {
+      room.nextActionAt = room.phaseSince + room.settings.autoDealSeconds * 1000;
+    }
+    return;
+  }
 
   const waiting = waitingSeats(room);
   if (waiting.length === 0) return;
@@ -470,7 +641,15 @@ function recomputeTimers(room: Room, at: number): void {
 
   if (house.length > 0) {
     const decision = houseDecision(room, house[0]);
-    if (decision) room.nextActionAt = room.phaseSince + decision.thinkMs;
+    if (decision) {
+      // The house thinks at the table's chosen pace — unless it is covering a
+      // turn whose clock already ran out, which it plays at once.
+      room.nextActionAt = room.phaseSince + decision.thinkMs * PACE[room.settings.housePace];
+      const clock = turnDeadlineOf(room);
+      if (clock && clock.seat === house[0] && room.seats[house[0]].kind === 'human') {
+        room.nextActionAt = Math.min(room.nextActionAt, clock.at);
+      }
+    }
   }
 
   if (humans.length === 0) return;
@@ -479,13 +658,16 @@ function recomputeTimers(room: Room, at: number): void {
     // A real, visible beat during which their legal calls light up. When it
     // expires the server passes for them — the only thing it ever does on a
     // player's behalf.
-    room.claimDeadline = room.phaseSince + CLAIM_WINDOW_MS;
+    room.claimDeadline = room.phaseSince + room.settings.callSeconds * 1000;
   } else if (room.game.phase.name === 'AWAITING_DRAW') {
     // Drawing is not a decision; take the tile for them after a beat.
     room.nextActionAt = Math.min(room.nextActionAt ?? Infinity, room.phaseSince + AUTO_DRAW_MS);
+  } else {
+    // A discard to make. Among friends there is no clock unless the host set
+    // one; at a public table there always is, so one player cannot stall three.
+    const clock = turnDeadlineOf(room);
+    if (clock) room.nextActionAt = Math.min(room.nextActionAt ?? Infinity, clock.at);
   }
-  // AWAITING_DISCARD for a connected human: no timer at all. Their hand is
-  // theirs, and the app never discards for them.
 }
 
 /**
@@ -493,12 +675,29 @@ function recomputeTimers(room: Room, at: number): void {
  * covering moves for dropped players, auto-draws, and expired claim windows.
  */
 export function tick(room: Room, at: number): boolean {
-  if (!room.game || room.status !== 'playing') return false;
   let changed = false;
 
+  // A public table whose wait is up: the house takes the empty chairs and deals.
+  if (room.status === 'lobby' && room.kind === 'public' && room.startsAt && at >= room.startsAt) {
+    if (humanCount(room) > 0) {
+      startGame(room, at);
+      changed = true;
+    }
+  }
+  if (!room.game || room.status !== 'playing') return changed;
+
   for (let guard = 0; guard < 64; guard++) {
-    if (!room.game || room.game.phase.name === 'HAND_OVER') break;
+    if (!room.game) break;
     recomputeTimers(room, at);
+    if (room.game.phase.name === 'HAND_OVER') {
+      // Deal the next one by itself, if this table does that and it is time.
+      if (room.nextActionAt !== null && at >= room.nextActionAt) {
+        dealNext(room, at);
+        changed = true;
+        continue;
+      }
+      break;
+    }
 
     const claimExpired = room.claimDeadline !== null && at >= room.claimDeadline;
     const actionDue = room.nextActionAt !== null && at >= room.nextActionAt;
@@ -548,9 +747,10 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
 
   return {
     code: room.code,
+    kind: room.kind ?? 'private',
+    settings: { ...defaultSettings(room.kind ?? 'private'), ...room.settings },
     status: room.status,
     version: room.version,
-    hostId: room.hostId,
     ruleset: room.ruleset,
     seats,
     yourSeat,
@@ -561,6 +761,16 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
     settlement,
     sessionOver: room.game ? isLastHand(room.game) : false,
     claimDeadline: room.claimDeadline,
+    turnDeadline: (() => {
+      const clock = turnDeadlineOf(room);
+      return clock && clock.seat === yourSeat ? clock.at : null;
+    })(),
+    startsAt: room.status === 'lobby' ? (room.startsAt ?? null) : null,
+    nextHandAt: settlement ? room.nextActionAt : null,
+    points:
+      settlement && room.lastAwards && room.lastAwards.handNumber === room.game?.handNumber
+        ? Object.fromEntries(room.lastAwards.entries.map((entry) => [entry.seat, entry.points]))
+        : null,
     events: room.events,
   };
 }

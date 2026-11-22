@@ -30,6 +30,8 @@ type Props = {
    * where everyone finished instead.
    */
   finalStanding?: { seat: SeatId; chips: number }[] | null;
+  /** Points you earned this hand, at a public table. */
+  pointsEarned?: number | null;
 };
 
 export function WinScreen({
@@ -41,6 +43,7 @@ export function WinScreen({
   nextHandLabel = 'Next hand',
   nextHandDisabled = false,
   finalStanding = null,
+  pointsEarned = null,
 }: Props) {
   const { speed, reducedMotion } = useSettings();
   const [showHand, setShowHand] = useState(false);
@@ -61,7 +64,7 @@ export function WinScreen({
   }, [lineDelay, reducedMotion, settlement]);
 
   const drawn = settlement.winner === null;
-  const title = drawn ? 'WALANG MANALO' : settlement.winType === 'bisaklat' ? 'BISAKLAT' : 'MAHJONGG';
+  const title = drawn ? 'NO WINNER' : settlement.winType === 'bisaklat' ? 'DEALT WIN' : 'MAHJONGG';
   // Two seats can win one discard when the table plays multiple winners, so
   // the header names everyone who was paid rather than just the first.
   const coWinners = settlement.coWinners ?? [];
@@ -242,6 +245,15 @@ export function WinScreen({
             </View>
           ) : null}
 
+          {pointsEarned !== null ? (
+            <View style={[styles.pointsBadge, { borderColor: colors.gold }]}>
+              <Text style={styles.pointsValue}>+{pointsEarned}</Text>
+              <Text style={styles.pointsLabel}>
+                {pointsEarned >= 10 ? 'points for the win' : pointsEarned === 1 ? 'point for playing it out' : 'points'}
+              </Text>
+            </View>
+          ) : null}
+
           {finalStanding ? (
             <View style={{ marginTop: space.lg, gap: 4 }}>
               <Text style={styles.sectionLabel}>THAT IS THE GAME</Text>
@@ -359,4 +371,16 @@ const styles = StyleSheet.create({
   handRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'flex-end' },
   meldLabel: { fontFamily: type.body, fontSize: 10, color: colors.capiz, opacity: 0.6 },
   buttons: { flexDirection: 'row', gap: space.sm, marginTop: space.xl },
+  pointsBadge: {
+    marginTop: space.lg,
+    alignSelf: 'center',
+    alignItems: 'center',
+    paddingVertical: space.sm,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    backgroundColor: 'rgba(201,161,90,0.1)',
+  },
+  pointsValue: { fontFamily: type.display, fontSize: fontSize.title + 4, color: colors.goldGlow },
+  pointsLabel: { fontFamily: type.label, fontSize: fontSize.micro, letterSpacing: 1.6, color: colors.gold, textTransform: 'uppercase' },
 });

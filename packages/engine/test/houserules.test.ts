@@ -83,7 +83,7 @@ describe('the jai alái pot', () => {
     expect(settlement.markerAward).toBeDefined();
     expect(settlement.markerAward!.seat).toBe(0);
     expect(settlement.markerAward!.markers).toBe(2);
-    expect(settlement.markerAward!.reason).toContain('ambición');
+    expect(settlement.markerAward!.reason).toContain('big hand');
     expect(after.markers[0]).toBe(2);
     expect(settlement.potWin).toBeUndefined();
   });
@@ -255,13 +255,13 @@ describe('the majors', () => {
     // Escalera in bolá — a major in the book.
     const settlement = declareAndSettle(jaiAlaiState('b123 b456 b789 k123 k456 c99'));
     expect(settlement.markerAward!.markers).toBe(2);
-    expect(settlement.markerAward!.reason).toBe('Búnot ambición');
+    expect(settlement.markerAward!.reason).toBe('Self-draw + big hand');
   });
 
   it('recognises All pong as a major', () => {
     const settlement = declareAndSettle(jaiAlaiState('b111 b222 k333 k444 c555 c66'));
     expect(settlement.items.map((i) => i.ambition)).toContain('allPungs');
-    expect(settlement.markerAward!.reason).toContain('ambición');
+    expect(settlement.markerAward!.reason).toContain('big hand');
   });
 
   it('does not pay the bonus for a non-major ambition', () => {
@@ -271,7 +271,7 @@ describe('the majors', () => {
     const settlement = declareAndSettle(state);
     expect(settlement.items.some((i) => i.ambition === 'escalera')).toBe(false);
     expect(settlement.markerAward!.markers).toBe(2); // búnot alone
-    expect(settlement.markerAward!.reason).toBe('Búnot');
+    expect(settlement.markerAward!.reason).toBe('Self-draw');
   });
 
   it('respects an edited majors list', () => {
@@ -281,7 +281,7 @@ describe('the majors', () => {
     state.ruleset.jaiAlai.majors = ['concealedHand'];
     const settlement = declareAndSettle(state);
     expect(settlement.items.map((i) => i.ambition)).toContain('concealedHand');
-    expect(settlement.markerAward!.reason).toContain('ambición');
+    expect(settlement.markerAward!.reason).toContain('big hand');
   });
 });
 
@@ -290,12 +290,12 @@ describe('the majors', () => {
  * These lock in its naming and its chip schedule.
  */
 describe('the house book', () => {
-  it('names the ambitions the way the book does', () => {
+  it('names every scoring line in plain English', () => {
     const named = Object.fromEntries(AMBITIONS.map((a) => [a.id, a.label]));
     expect(named).toMatchObject({
       todas: 'Mahjongg',
-      bunot: 'Bunot',
-      escalera: 'Escalera',
+      bunot: 'Self-draw',
+      escalera: 'Straight',
       sietePares: '7 Pairs',
       fullFlush: 'Same suit',
       allPungs: 'All pong',
@@ -303,12 +303,12 @@ describe('the house book', () => {
       concealedHand: 'All up',
       allRevealed: 'All down',
       quickWin: 'Before the 5th',
-      paningit: 'Panning',
-      bisaklat: 'Bisaklat',
+      paningit: 'Middle tile',
+      bisaklat: 'Dealt win',
       openKang: 'Kong',
-      secretKang: 'Secret',
-      sagasa: 'Sagasa',
-      noFlowers: 'Sin Flores',
+      secretKang: 'Secret kong',
+      sagasa: 'Added kong',
+      noFlowers: 'No flowers',
     });
   });
 

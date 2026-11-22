@@ -5,7 +5,7 @@
 import type { Meld } from '@bahay/engine';
 
 export function describeMeld(meld: Meld): string {
-  const names = { balls: 'bolá', sticks: 'kahoy', chars: 'letra' } as const;
+  const names = { balls: 'dots', sticks: 'bamboo', chars: 'characters' } as const;
   const suited = meld.tiles.find((t) => t.kind === 'suited');
   const suit = suited && suited.kind === 'suited' ? names[suited.suit] : '';
   const ranks = meld.tiles
@@ -15,10 +15,10 @@ export function describeMeld(meld: Meld): string {
   const label =
     meld.type === 'kang'
       ? meld.variant === 'secret'
-        ? 'secret kang'
+        ? 'secret kong'
         : meld.variant === 'sagasa'
-          ? 'sagása'
-          : 'kang'
+          ? 'added kong'
+          : 'kong'
       : meld.type;
   return `${label} — ${ranks} ${suit}`;
 }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Tile as TileModel } from '@bahay/engine';
@@ -9,6 +9,7 @@ import { fontSize, radius, space, type } from '../theme/tokens';
 import { useGame } from '../store/game';
 import { useSettings } from '../store/settings';
 import { useStats } from '../store/stats';
+import { shareApp } from '../lib/invite';
 
 /** A fanned hand under the name — the tiles are the brand. */
 const FAN: TileModel[] = [
@@ -24,6 +25,7 @@ export default function Home() {
   const { start, resume, hasSavedGame, checkSaved } = useGame();
   const ruleset = useSettings((s) => s.ruleset);
   const stats = useStats();
+  const [shared, setShared] = useState<string | null>(null);
 
   useEffect(() => {
     void checkSaved();
@@ -35,7 +37,7 @@ export default function Home() {
         <Emblem size={64} palette={palette} />
         <Wordmark size={54} palette={palette} />
         <Text style={[styles.tagline, { color: palette.capiz }]}>
-          Five báhay and an eye.
+          Mahjong night, wherever you are.
         </Text>
       </View>
 
@@ -82,14 +84,20 @@ export default function Home() {
             router.push('/table');
           }}
         />
-        <Button label="Play with family" tone="secondary" onPress={() => router.push('/play')} />
+        <Button label="Play online" tone="secondary" onPress={() => router.push('/play')} />
       </View>
 
       <View style={styles.grid}>
-        <MenuTile glyph="學" label="Learn" onPress={() => router.push('/learn')} />
-        <MenuTile glyph="規" label="House rules" onPress={() => router.push('/rules')} />
-        <MenuTile glyph="記" label="Stats" onPress={() => router.push('/stats')} />
-        <MenuTile glyph="設" label="Settings" onPress={() => router.push('/settings')} />
+        <MenuTile glyph="?" label="Learn" onPress={() => router.push('/learn')} />
+        <MenuTile glyph="§" label="House rules" onPress={() => router.push('/rules')} />
+        <MenuTile glyph="★" label="Leaderboard" onPress={() => router.push('/leaderboard')} />
+        <MenuTile glyph="#" label="Stats" onPress={() => router.push('/stats')} />
+        <MenuTile glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />
+        <MenuTile glyph="↗" label={shared ?? 'Share'} onPress={async () => {
+          const result = await shareApp();
+          setShared(result === 'copied' ? 'Link copied' : result === 'shared' ? 'Shared' : 'Share');
+          setTimeout(() => setShared(null), 2500);
+        }} />
       </View>
 
       <View style={{ flex: 1 }} />
@@ -158,9 +166,10 @@ const styles = StyleSheet.create({
   },
   menuGlyph: { fontSize: 22, fontWeight: '600' },
   menuLabel: {
+    flexShrink: 1,
     fontFamily: type.label,
     fontSize: fontSize.small,
-    letterSpacing: 1.4,
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   footer: { alignItems: 'center', gap: 2, paddingTop: space.md },

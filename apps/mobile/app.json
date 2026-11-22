@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Báhay",
-    "slug": "bahay",
-    "scheme": "bahay",
+    "name": "Mahj with Friends",
+    "slug": "mahj-with-friends",
+    "scheme": "mahj",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,10 +16,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.bahay.mahjong"
+      "bundleIdentifier": "com.mahjwithfriends.app"
     },
     "android": {
-      "package": "com.bahay.mahjong",
+      "package": "com.mahjwithfriends.app",
       "adaptiveIcon": {
         "backgroundColor": "#0C0907",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -28,9 +28,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "name": "Báhay — Filipino Mahjong",
-      "shortName": "Báhay",
-      "description": "Filipino 16-tile mahjong at the family table. Play the house in your browser, or open a table and read the code out to family.",
+      "name": "Mahj with Friends",
+      "shortName": "Mahj",
+      "description": "16-tile mahjong with friends. Play the computer in your browser, open a table for your friends, or sit down with anyone and play for points.",
       "themeColor": "#0C0907",
       "backgroundColor": "#0C0907",
       "lang": "en",

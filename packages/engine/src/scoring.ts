@@ -26,7 +26,7 @@ export const SEAT_IDS: SeatId[] = [0, 1, 2, 3];
 
 function label(id: AmbitionId): string {
   const def = AMBITION_BY_ID[id];
-  return def.filipino && def.filipino !== def.label ? `${def.label} (${def.filipino})` : def.label;
+  return def.label;
 }
 
 function shapeSuits(shape: WinShape): (Suit | null)[] {

@@ -3,11 +3,11 @@ import type { Face, FlowerTile, Rank, Suit, SuitedTile, Tile } from './types.js'
 export const SUITS: Suit[] = ['balls', 'sticks', 'chars'];
 export const RANKS: Rank[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-/** Filipino names for the three playable suits. */
+/** Names for the three playable suits, as players say them. */
 export const SUIT_LABELS: Record<Suit, string> = {
-  balls: 'bolá',
-  sticks: 'kahoy',
-  chars: 'letra',
+  balls: 'dots',
+  sticks: 'bamboo',
+  chars: 'characters',
 };
 
 export const WIND_FACES = ['east', 'south', 'west', 'north'] as const;

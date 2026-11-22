@@ -110,7 +110,7 @@ export function todasOption(
     sieteParesRequiresConcealed,
   });
   if (!won) return null;
-  return { call: 'todas', tileIds: [], describe: 'Tódas — this tile completes your hand' };
+  return { call: 'todas', tileIds: [], describe: 'Mahjongg — this tile completes your hand' };
 }
 
 /**

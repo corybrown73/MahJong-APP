@@ -96,16 +96,19 @@ jobs:
               exit 1 ;;
           esac
 
-      - name: Create the rooms table
+      - name: Set up the database
         if: env.SUPABASE_ACCESS_TOKEN != ''
-        # The migration is idempotent, so applying it on every deploy is safe
-        # and means a new or restored project needs no manual step.
+        # Every migration is idempotent, so applying them all on every deploy
+        # is safe and means a new or restored project needs no manual step.
         run: |
-          jq -n --rawfile sql supabase/migrations/0001_bahay_rooms.sql '{query: $sql}' > /tmp/migration.json
-          curl -sS --fail-with-body -X POST \
-            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
-            --data @/tmp/migration.json \
-            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" > /dev/null
+          for file in supabase/migrations/*.sql; do
+            echo "applying $file"
+            jq -n --rawfile sql "$file" '{query: $sql}' > /tmp/migration.json
+            curl -sS --fail-with-body -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+              --data @/tmp/migration.json \
+              "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" > /dev/null
+          done
 
       - name: Bundle the rules for the server
         if: env.SUPABASE_ACCESS_TOKEN != ''
@@ -144,7 +147,14 @@ jobs:
               -H "Content-Type: application/json" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
               -d '{"create":true,"playerId":"github-smoke-test","name":"CI"}' || true)
             echo "$reply" | jq -c '{ok, code, error}' 2>/dev/null || echo "$reply" | head -c 300
-            if [ "$(echo "$reply" | jq -r '.ok' 2>/dev/null)" = "true" ]; then exit 0; fi
+            if [ "$(echo "$reply" | jq -r '.ok' 2>/dev/null)" = "true" ]; then
+              board=$(curl -sS -X POST "$URL/functions/v1/bahay-room" \
+                -H "Content-Type: application/json" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+                -d '{"leaderboard":true,"playerId":"github-smoke-test"}')
+              echo "leaderboard: $(echo "$board" | jq -c '{ok, error, players: (.leaderboard.top | length)}')"
+              [ "$(echo "$board" | jq -r '.ok')" = "true" ] && exit 0
+              echo "::error title=Points table not answering::$(echo "$board" | jq -r '.error')"; exit 1
+            fi
             sleep 10
           done
           echo "::error title=Room server not answering::The function deployed but could not open a table. The reply above says why."

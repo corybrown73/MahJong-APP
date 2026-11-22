@@ -7,8 +7,8 @@
  * store rooms, so both wrap this with a RoomStore and neither can drift.
  */
 
-import { applyCommand, createRoom, generateRoomCode, roomView } from './room.js';
-import type { Room, RoomCommand, RoomView } from './types.js';
+import { applyCommand, canJoinPublic, createRoom, generateRoomCode, humanCount, roomView } from './room.js';
+import type { PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
 
 /** Rooms nobody has touched in a day are gone. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -23,10 +23,27 @@ export interface RoomStore {
   save(room: Room, expectedVersion: number): Promise<boolean>;
   insert(room: Room): Promise<boolean>;
   sweep(olderThan: number): Promise<void>;
+  /** Public tables that might have a chair free; the handler checks each one. */
+  findPublic(now: number): Promise<StoredRoom[]>;
+  /** Add one hand's points to each player's running total. */
+  award(entries: PointsAward[]): Promise<void>;
+  leaderboard(playerId: PlayerId, limit: number): Promise<Leaderboard>;
 }
+
+export type LeaderboardRow = { rank: number; name: string; points: number; wins: number };
+
+export type Leaderboard = {
+  top: LeaderboardRow[];
+  /** Your own standing, if you have played at a public table. */
+  you: (LeaderboardRow & { hands: number }) | null;
+};
 
 export type RoomRequest = {
   create?: boolean;
+  /** Sit down at any public table with a free chair, or open one. */
+  quickPlay?: boolean;
+  /** Read the points table. */
+  leaderboard?: boolean;
   code?: string;
   playerId?: string;
   name?: string;
@@ -38,6 +55,7 @@ export type RoomResponse = {
   status: number;
   body:
     | { ok: true; code?: string; view: RoomView; error?: string }
+    | { ok: true; leaderboard: Leaderboard }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -54,26 +72,37 @@ export async function handleRoomRequest(
   const name = (request.name ?? 'Player').trim().slice(0, 16) || 'Player';
   if (!playerId) return reply(400, { ok: false, error: 'missing player' });
 
+  if (request.leaderboard) {
+    return reply(200, { ok: true, leaderboard: await store.leaderboard(playerId, 20) });
+  }
+
   if (request.create) {
     await store.sweep(now() - ROOM_TTL_MS);
-    // Codes are short so they can be read aloud, which means collisions are
-    // possible; try a few before giving up.
-    for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    return openTable(store, 'private', playerId, name, request.ruleset as Room['ruleset'] | undefined, now);
+  }
+
+  if (request.quickPlay) {
+    // A table still filling up first, the fullest first, so people end up
+    // playing each other rather than four tables of one; then a game already
+    // under way with a chair the house is keeping warm; then a new table.
+    const candidates = (await store.findPublic(now()))
+      .filter((stored) => canJoinPublic(stored.room, now()))
+      .sort(
+        (a, b) =>
+          Number(b.room.status === 'lobby') - Number(a.room.status === 'lobby') ||
+          humanCount(b.room) - humanCount(a.room),
+      );
+    for (const stored of candidates) {
       const at = now();
-      const code = generateRoomCode(`${at}-${playerId}-${attempt}`);
-      if (await store.load(code)) continue;
-      const room = createRoom({
-        code,
-        hostId: playerId,
-        hostName: name,
-        ruleset: (request.ruleset as Room['ruleset']) ?? undefined,
-        seed: `${code}-${at}`,
-        at,
-      });
-      if (!(await store.insert(room))) continue;
-      return reply(200, { ok: true, code, view: roomView(room, playerId) });
+      const ticked = applyCommand(stored.room, { type: 'TICK', at, playerId });
+      const joined = applyCommand(ticked.room, { type: 'JOIN', playerId, name, at });
+      if (joined.error) continue;
+      if (await store.save(joined.room, stored.version)) {
+        await recordAwards(store, stored.room, joined.room);
+        return reply(200, { ok: true, code: joined.room.code, view: roomView(joined.room, playerId) });
+      }
     }
-    return reply(503, { ok: false, error: 'could not open a table' });
+    return openTable(store, 'public', playerId, name, undefined, now);
   }
 
   const code = (request.code ?? '').trim().toUpperCase();
@@ -106,6 +135,7 @@ export async function handleRoomRequest(
     }
 
     if (await store.save(room, stored.version)) {
+      await recordAwards(store, stored.room, room);
       const view = roomView(room, playerId);
       return error ? reply(200, { ok: false, error, view }) : reply(200, { ok: true, view });
     }
@@ -115,11 +145,91 @@ export async function handleRoomRequest(
   return reply(409, { ok: false, error: 'the table is busy, try again' });
 }
 
+async function openTable(
+  store: RoomStore,
+  kind: RoomKind,
+  playerId: string,
+  name: string,
+  ruleset: Room['ruleset'] | undefined,
+  now: () => number,
+): Promise<RoomResponse> {
+  // Codes are short so they can be read aloud, which means collisions are
+  // possible; try a few before giving up.
+  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+    const at = now();
+    const code = generateRoomCode(`${at}-${playerId}-${attempt}`);
+    if (await store.load(code)) continue;
+    const room = createRoom({
+      code,
+      kind,
+      hostId: playerId,
+      hostName: name,
+      ruleset: kind === 'private' ? ruleset : undefined,
+      seed: `${code}-${at}`,
+      at,
+    });
+    if (!(await store.insert(room))) continue;
+    return reply(200, { ok: true, code, view: roomView(room, playerId) });
+  }
+  return reply(503, { ok: false, error: 'could not open a table' });
+}
+
+/**
+ * Pay out a public hand's points — once. Only the request whose save moved
+ * the table into "hand over" sees the new award, because every save is
+ * conditional on the version it read; a request that lost the race never
+ * gets here. A failure to record is logged, never allowed to break the game.
+ */
+async function recordAwards(store: RoomStore, before: Room, after: Room): Promise<void> {
+  const award = after.lastAwards;
+  if (!award || award.entries.length === 0) return;
+  if (before.lastAwards && before.lastAwards.handNumber === award.handNumber) return;
+  try {
+    await store.award(award.entries);
+  } catch (error) {
+    console.error('could not record points', error);
+  }
+}
+
 /** An in-memory store — the Node dev server, and the tests, use this. */
-export function createMemoryStore(): RoomStore & { rooms: Map<string, StoredRoom> } {
+export function createMemoryStore(): RoomStore & {
+  rooms: Map<string, StoredRoom>;
+  players: Map<string, { name: string; points: number; wins: number; hands: number }>;
+} {
   const rooms = new Map<string, StoredRoom>();
+  const players = new Map<string, { name: string; points: number; wins: number; hands: number }>();
+  const ranked = () =>
+    [...players.entries()].sort((a, b) => b[1].points - a[1].points || a[1].name.localeCompare(b[1].name));
   return {
     rooms,
+    players,
+    async findPublic() {
+      return [...rooms.values()].filter((stored) => stored.room.kind === 'public');
+    },
+    async award(entries) {
+      for (const entry of entries) {
+        const row = players.get(entry.playerId) ?? { name: entry.name, points: 0, wins: 0, hands: 0 };
+        row.name = entry.name;
+        row.points += entry.points;
+        row.wins += entry.won ? 1 : 0;
+        row.hands += 1;
+        players.set(entry.playerId, row);
+      }
+    },
+    async leaderboard(playerId, limit) {
+      const all = ranked();
+      const rankOf = (points: number) => all.filter(([, row]) => row.points > points).length + 1;
+      const top = all
+        .slice(0, limit)
+        .map(([, row]) => ({ rank: rankOf(row.points), name: row.name, points: row.points, wins: row.wins }));
+      const mine = players.get(playerId);
+      return {
+        top,
+        you: mine
+          ? { rank: rankOf(mine.points), name: mine.name, points: mine.points, wins: mine.wins, hands: mine.hands }
+          : null,
+      };
+    },
     async load(code) {
       const stored = rooms.get(code);
       return stored ? { room: stored.room, version: stored.version } : null;

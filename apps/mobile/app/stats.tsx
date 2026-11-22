@@ -32,9 +32,9 @@ export default function StatsScreen() {
         </View>
       </Card>
 
-      <Term>Ambitions collected</Term>
+      <Term>Hands collected</Term>
       <Muted style={{ fontSize: fontSize.small }}>
-        Bisaklát is the rare one — a dealt hand that already wins.
+        A dealt win is the rare one — a hand that wins before anyone plays.
       </Muted>
 
       <Card>

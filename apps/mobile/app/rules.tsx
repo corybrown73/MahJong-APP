@@ -59,11 +59,11 @@ const FLAGS: {
   {
     key: 'drawEndsDealership',
     label: 'A draw ends the dealership',
-    description: 'By default the máno keeps the deal when the wall runs out.',
+    description: 'By default the dealer keeps the deal when the wall runs out.',
   },
   {
     key: 'bisaklatStacksAmbitions',
-    label: 'Bisaklat Escalera / 7 Pairs',
+    label: 'Dealt win stacks big hands',
     description: 'A dealt winning hand that also carries a shape ambition pays it on top.',
   },
 ];
@@ -75,8 +75,8 @@ const FLAGS: {
  */
 const MAJOR_CANDIDATES: { id: AmbitionId; label: string }[] = [
   { id: 'allPungs', label: 'All pong' },
-  { id: 'escalera', label: 'Escalera' },
-  { id: 'noFlowers', label: 'Sin Flores' },
+  { id: 'escalera', label: 'Straight' },
+  { id: 'noFlowers', label: 'No flowers' },
   { id: 'sietePares', label: '7 Pairs' },
   { id: 'allRevealed', label: 'All down' },
   { id: 'fullFlush', label: 'Same suit' },
@@ -146,14 +146,14 @@ export default function RulesScreen() {
       </Card>
 
       <Card>
-        <Term>Jai alái — the marker pot</Term>
+        <Term>The pot game</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          Everyone antes into a pot. A win earns a marker (talbog), a búnot or
-          bisaklát earns two, and a hand with an ambition earns one more. First
-          to the target sweeps the pot.
+          Everyone antes into a pot. A win earns a marker, a self-draw or a
+          dealt win earns two, and a big hand earns one more. First to the
+          target sweeps the pot.
         </Muted>
         <Toggle
-          label="Play the jai alái"
+          label="Play the pot game"
           value={ruleset.jaiAlai.enabled}
           onChange={(next) => updateJaiAlai({ enabled: next })}
         />
@@ -232,8 +232,8 @@ export default function RulesScreen() {
       <Card>
         <Term>Flower bonus threshold</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          How many flowers pay the collector bonus. Visayan tables switch it off.
-          Sin Flores — being dealt none — is separate, below.
+          How many flowers pay the collector bonus. Some tables switch it off.
+          No flowers — being dealt none — is separate, below.
         </Muted>
         <Choice
           label=""
@@ -249,7 +249,7 @@ export default function RulesScreen() {
       </Card>
 
       <Card>
-        <Term>Bunot multiplier</Term>
+        <Term>Self-draw multiplier</Term>
         <Muted style={{ fontSize: fontSize.small }}>
           What a self-drawn win — or Rob the Kong — multiplies the whole payout by.
         </Muted>

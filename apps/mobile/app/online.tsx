@@ -32,11 +32,23 @@ export default function OnlineTableScreen() {
       return;
     }
     const deadline = view.claimDeadline;
+    const total = (view.settings?.callSeconds ?? CLAIM_WINDOW_MS / 1000) * 1000;
     const id = setInterval(() => {
-      setClaimProgress(Math.max(0, Math.min(1, (deadline - Date.now()) / CLAIM_WINDOW_MS)));
+      setClaimProgress(Math.max(0, Math.min(1, (deadline - Date.now()) / total)));
     }, 60);
     return () => clearInterval(id);
-  }, [view?.claimDeadline]);
+  }, [view?.claimDeadline, view?.settings?.callSeconds]);
+
+  // A clock for the countdowns: your turn timer, and the next hand dealing itself.
+  const [now, setNow] = useState(Date.now());
+  const ticking = !!view?.turnDeadline || !!view?.nextHandAt;
+  useEffect(() => {
+    if (!ticking) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [ticking]);
+  const secondsTo = (at: number | null | undefined) =>
+    at ? Math.max(0, Math.ceil((at - now) / 1000)) : null;
 
   const legal = useMemo(() => legalForView(view), [view]);
 
@@ -81,8 +93,12 @@ export default function OnlineTableScreen() {
   const youAreHost = view.seats.some((seat) => seat.isYou && seat.isHost);
   const dropped = view.seats.filter((seat) => seat.kind === 'human' && !seat.connected);
 
+  const turnLeft = secondsTo(view.turnDeadline);
+  const dealIn = secondsTo(view.nextHandAt);
   const statusLine =
-    room.status.connection === 'offline'
+    turnLeft !== null && turnLeft <= 15
+      ? `Your turn — ${turnLeft} sec left to discard`
+      : room.status.connection === 'offline'
       ? 'Reconnecting — your seat is held'
       : room.status.error
         ? room.status.error
@@ -107,7 +123,11 @@ export default function OnlineTableScreen() {
       settlement={view.settlement}
       waiting={waiting}
       statusLine={statusLine}
-      canDealNextHand={youAreHost && !view.sessionOver}
+      canDealNextHand={youAreHost && !view.sessionOver && !view.nextHandAt}
+      nextHandLabel={
+        dealIn !== null ? (dealIn > 0 ? `Next hand in ${dealIn}…` : 'Dealing…') : undefined
+      }
+      pointsEarned={view.yourSeat !== null ? (view.points?.[view.yourSeat] ?? null) : null}
       sessionOver={view.sessionOver}
       showHint={room.showHint}
       onSelectTile={room.selectTile}

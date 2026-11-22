@@ -42,7 +42,7 @@ export default function LearnScreen() {
       {
         term: 'One',
         title: 'Three suits build every hand',
-        body: 'Bolá (balls), kahoy (bamboo) and letra (characters), one through nine, four copies each. That is 108 tiles, and they are the only tiles a hand is made of.',
+        body: 'Dots, bamboo and characters, one through nine, four copies of each. That is 108 tiles, and they are the only tiles a hand is made of.',
         render: () => (
           <Row>
             <Tile tile={t('balls', 3)} width={54} palette={palette} />
@@ -54,7 +54,7 @@ export default function LearnScreen() {
       {
         term: 'Two',
         title: 'Winds and dragons are set aside',
-        body: 'This is where Filipino mahjong parts company with the Chinese game. Winds, dragons, flowers and seasons are all bulaklák — bonus tiles. Draw one and you expose it, take a replacement, and carry on. They never form part of your hand.',
+        body: 'In 16-tile mahjong, winds, dragons, flowers and seasons are all bonus tiles. Draw one and you set it face up, take a replacement, and carry on. They never form part of your hand.',
         render: () => (
           <Row>
             <Tile tile={flower('east')} width={54} palette={palette} />
@@ -65,8 +65,8 @@ export default function LearnScreen() {
       },
       {
         term: 'Three',
-        title: 'Five báhay and an eye',
-        body: 'A winning hand is seventeen tiles: five sets and one pair. A set — a báhay — is three in a row in one suit, three of a kind, or four of a kind. The pair is the eye.',
+        title: 'Five sets and a pair',
+        body: 'A winning hand is seventeen tiles: five sets and one pair. A set is three in a row in one suit, three of a kind, or four of a kind.',
         render: () => (
           <View style={{ gap: space.sm }}>
             <Row>
@@ -84,7 +84,7 @@ export default function LearnScreen() {
             <Row>
               <Tile tile={t('chars', 2)} width={40} palette={palette} />
               <Tile tile={t('chars', 2, 1)} width={40} palette={palette} />
-              <Muted style={{ fontSize: fontSize.small }}>the eye</Muted>
+              <Muted style={{ fontSize: fontSize.small }}>the pair</Muted>
             </Row>
           </View>
         ),
@@ -104,8 +104,8 @@ export default function LearnScreen() {
       },
       {
         term: 'Five',
-        title: 'Ambitions pay on top',
-        body: 'Escalera is 1–9 of one suit. 7 Pairs is seven pairs and a set. Bunot doubles everything when you draw the winning tile yourself. Every kong pays the moment you declare it, win or lose. The win screen itemizes all of it, line by line.',
+        title: 'Big hands pay extra',
+        body: 'A Straight is 1–9 of one suit. 7 Pairs is seven pairs and a set. A self-drawn win doubles everything. Every kong pays the moment you declare it, win or lose. The win screen itemizes all of it, line by line.',
       },
       {
         term: 'Six',
