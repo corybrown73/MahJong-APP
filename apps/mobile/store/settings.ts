@@ -36,6 +36,8 @@ export type Settings = {
    * phone. "auto" uses two rows only when one would make the tiles small.
    */
   rackRows: RackRows;
+  /** Which tile set is on the table (see theme/tileSets.ts). */
+  tileSet: string;
 };
 
 export type RackRows = 'auto' | 1 | 2;
@@ -55,6 +57,7 @@ const DEFAULTS: Settings = {
   autoMahjongg: true,
   callTime: 'wait',
   rackRows: 'auto',
+  tileSet: 'classic',
 };
 
 type SettingsStore = Settings & {

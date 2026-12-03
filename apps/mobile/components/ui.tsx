@@ -4,7 +4,7 @@
  * mahjong skews older.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -29,10 +29,16 @@ import {
 } from '../theme/tokens';
 import { useSettings } from '../store/settings';
 import { useSvgIds } from '../lib/svgId';
+import { tileSetById, withTileSet } from '../theme/tileSets';
 
 export function usePalette(): Palette {
   const highContrast = useSettings((s) => s.highContrast);
-  return highContrast ? highContrastColors : colors;
+  const tileSet = useSettings((s) => s.tileSet);
+  // High contrast wins over any tile set: it exists so the tiles can be read.
+  return useMemo(
+    () => (highContrast ? highContrastColors : withTileSet(colors, tileSetById(tileSet))),
+    [highContrast, tileSet],
+  );
 }
 
 export function Screen({
