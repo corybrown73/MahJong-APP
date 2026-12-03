@@ -31,7 +31,14 @@ export type Settings = {
    * kong. "wait" stops the table until you call or pass — nothing slips past.
    */
   callTime: CallTime;
+  /**
+   * One row like a real rack, or two so each tile is big enough to tap on a
+   * phone. "auto" uses two rows only when one would make the tiles small.
+   */
+  rackRows: RackRows;
 };
+
+export type RackRows = 'auto' | 1 | 2;
 
 export type CallTime = 'wait' | 3 | 5 | 8;
 
@@ -47,6 +54,7 @@ const DEFAULTS: Settings = {
   undoWindow: true,
   autoMahjongg: true,
   callTime: 'wait',
+  rackRows: 'auto',
 };
 
 type SettingsStore = Settings & {

@@ -77,6 +77,16 @@ export default function SettingsScreen() {
           ]}
           onChange={(value) => settings.set('tileScale', value)}
         />
+        <Choice
+          label="Your tiles"
+          value={settings.rackRows}
+          options={[
+            { value: 'auto', label: 'Auto' },
+            { value: 1, label: 'One row' },
+            { value: 2, label: 'Two rows' },
+          ]}
+          onChange={(value) => settings.set('rackRows', value)}
+        />
       </Card>
 
       <Card>
