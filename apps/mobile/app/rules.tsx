@@ -175,7 +175,7 @@ export default function RulesScreen() {
               onChange={(n) => updateJaiAlai({ markersToWin: n })}
             />
             <Choice
-              label="Most chips one hand can pay"
+              label="Most one hand can score"
               value={ruleset.jaiAlai.maxPerHand}
               options={[
                 { value: 2, label: '2 · the book' },
@@ -186,7 +186,7 @@ export default function RulesScreen() {
             />
             <Body>The majors</Body>
             <Muted style={{ fontSize: fontSize.small }}>
-              A win carrying any of these earns the extra chip — two for the
+              A win carrying any of these earns the extra point — two for the
               hand, the same as a bunot, and two is the ceiling even with a
               second major. All chow is a bonus in this book, not a major.
             </Muted>

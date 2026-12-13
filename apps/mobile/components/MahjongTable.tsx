@@ -785,7 +785,7 @@ function NamePlate({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${WIND_NAMES[wind]}${wind === 0 ? ', dealer' : ''}, ${chipsText} chips, ${flowers} flowers${active ? ', to play' : ''}`}
+      accessibilityLabel={`${name}, ${WIND_NAMES[wind]}${wind === 0 ? ', dealer' : ''}, score ${chipsText}, ${flowers} flowers${active ? ', to play' : ''}`}
       style={[
         styles.plate,
         position,

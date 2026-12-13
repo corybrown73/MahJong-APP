@@ -24,7 +24,7 @@ export default function StatsScreen() {
           <Stat label="Win rate" value={`${winRate.toFixed(0)}%`} />
           <Stat label="Draws" value={String(stats.handsDrawn)} />
           <Stat
-            label="Chips"
+            label="Score"
             value={`${stats.chipsNet >= 0 ? '+' : '−'}${Math.abs(stats.chipsNet).toFixed(2)}`}
           />
           <Stat label="Best hand" value={stats.bestHand.toFixed(2)} />

@@ -110,7 +110,7 @@ export default function LearnScreen() {
       {
         term: 'Six',
         title: 'Play a hand with the coach on',
-        body: 'Real game, real opponents, hints available and nothing at stake but the chips on the scoreboard. Coach mode shows what you are waiting on; it is one tap away from the table at any time.',
+        body: 'Real game, real opponents, hints available and nothing at stake but the score. Coach mode shows what you are waiting on; it is one tap away from the table at any time.',
       },
     ],
     [palette],

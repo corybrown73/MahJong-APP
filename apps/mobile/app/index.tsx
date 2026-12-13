@@ -109,8 +109,8 @@ export default function Home() {
           <Text style={{ color: palette.capiz, opacity: 0.5 }}> / {stats.handsPlayed}</Text>
         </Text>
         <Muted style={{ fontSize: fontSize.small, textAlign: 'center' }}>
-          hands won · {stats.chipsNet >= 0 ? '+' : '−'}
-          {Math.abs(stats.chipsNet).toFixed(2)} chips · playing {ruleset.label}
+          hands won · score {stats.chipsNet >= 0 ? '+' : '−'}
+          {Math.abs(stats.chipsNet).toFixed(2)} · playing {ruleset.label}
         </Muted>
       </View>
     </Screen>

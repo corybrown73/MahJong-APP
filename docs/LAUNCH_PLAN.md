@@ -228,7 +228,7 @@ Never sell points, chips or anything that changes a hand. Three reasons:
    gambling" is one of the triggers
    ([App Store Connect age ratings](https://developer.apple.com/help/app-store-connect/reference/age-ratings)).
    If points can be bought, a mahjong game starts to look like a casino.
-   Cosmetics don't. (See also "chips" in §10.)
+   Cosmetics don't.
 3. **Showing off sells.** When you discard or meld, everyone at the table
    sees your tiles in your set. Each table becomes a shop window, the way
    skins work in other multiplayer games.
@@ -312,7 +312,7 @@ at a few hundred monthly players who buy.
 - [ ] App Privacy answers: name, email, user id, gameplay data, purchases.
       **No tracking** (that's why we skip the Facebook SDK).
 - [ ] Age rating questionnaire: answer honestly. With no purchasable
-      currency and no chat, it should land low; see §10 on "chips".
+      currency and no chat, it should land low (the scoreboard already says "score", not "chips").
 - [ ] Screenshots: **6.9" iPhone** (1320×2868) is required, and **13" iPad**
       (2064×2752) too if we keep iPad support. I can generate drafts from the
       app at those sizes; the final set should come from the native build.
@@ -423,10 +423,8 @@ the privacy-policy draft, and the compliance pass.
    Options: keep it and add "16-tile" everywhere; or choose a name that owns
    the 16-tile game. (Supporting American rules later would need a license
    for the NMJL card, which is copyrighted.)
-2. **"Chips" on the scoreboard.** The settlement shows chip payouts the way
-   a home game does. They can't be bought or cashed out, but calling them
-   **"score"** keeps the casino look off the age rating. I'd recommend the
-   rename. It's a small change I can make.
+2. ~~**"Chips" on the scoreboard.**~~ **Done (December 2026):** the
+   scoreboard now says "score" everywhere players see it.
 3. **iPad at launch?** Yes is my advice: older players love iPads and the
    layout works. It does add iPad screenshots and possibly landscape support.
 4. **Countries.** English-only to start. A soft launch in a few markets

@@ -117,7 +117,7 @@ function printSettlement(state: GameState): void {
   }
   console.log('');
   console.log(
-    '   Chips: ' +
+    '   Score: ' +
       state.players.map((p) => `${nameOf(p.seat)} ${p.chips.toFixed(2)}`).join('   ·   '),
   );
   console.log('────────────────────────────────────────\n');

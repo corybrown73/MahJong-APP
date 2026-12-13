@@ -209,7 +209,7 @@ export function TableView(props: TableViewProps) {
     setNote(
       `${names[target]} — ${wind}${target === view.dealerSeat ? ' (dealer)' : ''}. ` +
         `${player.concealedCount} tiles hidden, ${player.flowers.length} flowers, ` +
-        `${player.chips >= 0 ? '+' : '−'}${Math.abs(player.chips).toFixed(2)} chips.` +
+        `score ${player.chips >= 0 ? '+' : '−'}${Math.abs(player.chips).toFixed(2)}.` +
         (melds ? ` Showing: ${melds}.` : ''),
     );
   };
