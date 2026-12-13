@@ -15,12 +15,15 @@ import { getIdentity, setDisplayName } from '../lib/identity';
 import { onlinePlayAvailable } from '../lib/supabaseTransport';
 import { useRoom } from '../store/room';
 import { useSettings } from '../store/settings';
+import { useAccount } from '../store/account';
+import { signInAvailable } from '../lib/auth';
 
 export default function PlayScreen() {
   const palette = usePalette();
   const ruleset = useSettings((s) => s.ruleset);
   const room = useRoom();
   const params = useLocalSearchParams<{ code?: string }>();
+  const account = useAccount((s) => s.account);
   const [name, setName] = useState('');
   const [code, setCode] = useState(
     typeof params.code === 'string' ? params.code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '',
@@ -68,6 +71,9 @@ export default function PlayScreen() {
         <Muted style={{ fontSize: fontSize.small }}>
           It is what other players see, and the name on the leaderboard.
         </Muted>
+        {signInAvailable() && !account ? (
+          <Button label="Sign in to keep your points" tone="ghost" onPress={() => router.push('/account')} />
+        ) : null}
       </Card>
 
       {room.joinError ? (

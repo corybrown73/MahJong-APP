@@ -122,6 +122,17 @@ const store = {
     }
   },
 
+  /** A guest's totals moving into the account they signed in to. */
+  async mergePlayer(from: string, to: string, name: string) {
+    const { error } = await db.rpc('bahay_merge_player', { p_from: from, p_to: to, p_name: name });
+    if (error) throw new Error(error.message);
+  },
+
+  async forgetPlayer(playerId: string) {
+    const { error } = await db.from(PLAYERS).delete().eq('player_id', playerId);
+    if (error) throw new Error(error.message);
+  },
+
   /** Names and points only: a player id never leaves the server. */
   async leaderboard(playerId: string, limit: number) {
     const { data: top, error } = await db
@@ -165,6 +176,29 @@ const store = {
 
 void ROOM_TTL_MS;
 
+/**
+ * Sign-in through Supabase Auth. The client sends its session's access token
+ * in the request body (the Authorization header carries the anon key that
+ * gets it through the gateway), and the auth service is asked whether the
+ * token is good — so an expired or signed-out session is refused at once.
+ */
+const auth = {
+  async verify(token: string) {
+    const { data, error } = await db.auth.getUser(token);
+    if (error || !data?.user) return null;
+    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+    const name = [meta.display_name, meta.full_name, meta.name].find(
+      (value): value is string => typeof value === 'string' && value.trim().length > 0,
+    );
+    return { id: data.user.id as string, name };
+  },
+
+  async deleteUser(userId: string) {
+    const { error } = await db.auth.admin.deleteUser(userId);
+    if (error) throw new Error(error.message);
+  },
+};
+
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
@@ -178,7 +212,7 @@ Deno.serve(async (request: Request) => {
 
   try {
     const body = await request.json();
-    const result = await handleRoomRequest(store, body);
+    const result = await handleRoomRequest(store, body, Date.now, auth);
     return respond(result.status, result.body);
   } catch (error) {
     return respond(500, { ok: false, error: String((error as Error)?.message ?? error) });

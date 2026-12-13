@@ -114,6 +114,19 @@ with no sideways scrolling.
 - **No forced login.** Solo play and trying a public table should keep
   working as a guest. A prompt to "save your progress" appears after a win.
 
+### Status (December 2026)
+
+**Built:** the Account screen (Apple, Google, Facebook, email code), server
+checks on every sign-in token, guest points moving into the account, the
+name filter, and in-app account deletion. Tested with pretend accounts.
+**Still to do:** switch the providers on in their consoles
+([SIGN_IN_SETUP.md](SIGN_IN_SETUP.md)), revoke Apple's tokens on deletion,
+and add report/block.
+
+One change from the design below: guests keep their device id rather than
+using Supabase's anonymous sign-in. It works offline, needs no extra project
+setting, and the merge at sign-in does the same job.
+
 ### Design
 
 All accounts go through **Supabase Auth**, which accepts Apple and Google ID

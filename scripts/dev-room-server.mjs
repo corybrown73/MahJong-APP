@@ -15,6 +15,25 @@ import { createMemoryStore, handleRoomRequest } from '../supabase/functions/baha
 const port = Number(process.env.PORT ?? 8787);
 const store = createMemoryStore();
 
+/**
+ * DEV_AUTH=1 turns on pretend sign-in, for trying accounts before any real
+ * provider is set up: a token `dev.<user id>.<name>` is taken at its word.
+ * Only ever on a laptop — the deployed function checks real Supabase tokens.
+ * The app's matching switch is EXPO_PUBLIC_DEV_AUTH=1.
+ */
+const auth =
+  process.env.DEV_AUTH === '1'
+    ? {
+        async verify(token) {
+          const [kind, id, ...name] = String(token).split('.');
+          return kind === 'dev' && id ? { id, name: name.join('.') || undefined } : null;
+        },
+        async deleteUser(userId) {
+          console.log(`(dev) deleted account ${userId}`);
+        },
+      }
+    : undefined;
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -36,7 +55,7 @@ createServer(async (request, response) => {
   for await (const chunk of request) raw += chunk;
 
   try {
-    const result = await handleRoomRequest(store, JSON.parse(raw || '{}'));
+    const result = await handleRoomRequest(store, JSON.parse(raw || '{}'), Date.now, auth);
     response.writeHead(result.status, { ...CORS, 'Content-Type': 'application/json' });
     response.end(JSON.stringify(result.body));
   } catch (error) {
@@ -44,7 +63,7 @@ createServer(async (request, response) => {
     response.end(JSON.stringify({ ok: false, error: String(error?.message ?? error) }));
   }
 }).listen(port, () => {
-  console.log(`Báhay room server on http://localhost:${port}`);
+  console.log(`Báhay room server on http://localhost:${port}${auth ? ' (pretend sign-in on)' : ''}`);
   console.log('Point the app at it with:');
   console.log(`  EXPO_PUBLIC_ROOM_URL=http://localhost:${port}`);
 });

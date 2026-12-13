@@ -8,6 +8,7 @@
  */
 
 import { applyCommand, canJoinPublic, createRoom, generateRoomCode, humanCount, roomView } from './room.js';
+import { cleanName } from './names.js';
 import type { PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
 
 /** Rooms nobody has touched in a day are gone. */
@@ -28,6 +29,45 @@ export interface RoomStore {
   /** Add one hand's points to each player's running total. */
   award(entries: PointsAward[]): Promise<void>;
   leaderboard(playerId: PlayerId, limit: number): Promise<Leaderboard>;
+  /**
+   * Fold one player's running totals into another's and drop the first: a
+   * guest's points moving into the account they just signed in to. The
+   * account keeps its own name if it already has one.
+   */
+  mergePlayer(from: PlayerId, to: PlayerId, name: string): Promise<void>;
+  /** Remove everything kept about a player — for deleting an account. */
+  forgetPlayer(playerId: PlayerId): Promise<void>;
+}
+
+/** A signed-in person, as the platform's auth service vouches for them. */
+export type AccountUser = { id: string; name?: string };
+
+/**
+ * Sign-in, as the room server sees it. A host without accounts passes none,
+ * and every request is a guest's.
+ */
+export interface RoomAuth {
+  /** Check a sign-in token. Null if it is not (or no longer) valid. */
+  verify(token: string): Promise<AccountUser | null>;
+  /** Delete the account itself from the auth service. */
+  deleteUser?(userId: string): Promise<void>;
+}
+
+/**
+ * A signed-in player's id at the table is derived from their account, on the
+ * server, from a token the server has checked — so it is never something a
+ * client can type. Guests choose their own (random) ids, and may not use this
+ * prefix.
+ */
+export const ACCOUNT_PREFIX = 'u-';
+const MAX_ID_LENGTH = 64;
+
+export function accountPlayerId(userId: string): PlayerId {
+  return `${ACCOUNT_PREFIX}${userId}`;
+}
+
+function isGuestId(id: string): boolean {
+  return id.length > 0 && id.length <= MAX_ID_LENGTH && !id.startsWith(ACCOUNT_PREFIX);
 }
 
 export type LeaderboardRow = { rank: number; name: string; points: number; wins: number };
@@ -49,6 +89,13 @@ export type RoomRequest = {
   name?: string;
   ruleset?: unknown;
   command?: Partial<RoomCommand> | null;
+  /** A sign-in token. With one, the account is who is asking; `playerId` is ignored. */
+  accessToken?: string;
+  /** Signed in: move the points of this device's guest id (`guestId`) into the account. */
+  claimGuest?: boolean;
+  guestId?: string;
+  /** Signed in: delete the account and everything kept about it. */
+  deleteAccount?: boolean;
 };
 
 export type RoomResponse = {
@@ -56,6 +103,8 @@ export type RoomResponse = {
   body:
     | { ok: true; code?: string; view: RoomView; error?: string }
     | { ok: true; leaderboard: Leaderboard }
+    | { ok: true; claimed: true }
+    | { ok: true; deleted: true }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -63,14 +112,57 @@ function reply(status: number, body: RoomResponse['body']): RoomResponse {
   return { status, body };
 }
 
+type Identity = { playerId: PlayerId; account: AccountUser | null };
+
+/** Who is asking: the account behind a valid token, or the guest id sent. */
+async function identify(
+  request: RoomRequest,
+  auth: RoomAuth | undefined,
+): Promise<Identity | RoomResponse> {
+  if (request.accessToken) {
+    if (!auth) return reply(501, { ok: false, error: 'sign-in is not set up on this server' });
+    let account: AccountUser | null;
+    try {
+      account = await auth.verify(request.accessToken);
+    } catch {
+      return reply(503, { ok: false, error: 'could not check your sign-in, try again' });
+    }
+    if (!account) return reply(401, { ok: false, error: 'your sign-in has expired — sign in again' });
+    return { playerId: accountPlayerId(account.id), account };
+  }
+  const playerId = (request.playerId ?? '').trim();
+  if (!playerId) return reply(400, { ok: false, error: 'missing player' });
+  if (!isGuestId(playerId)) return reply(400, { ok: false, error: 'not a valid player id' });
+  return { playerId, account: null };
+}
+
 export async function handleRoomRequest(
   store: RoomStore,
   request: RoomRequest,
   now: () => number = Date.now,
+  auth?: RoomAuth,
 ): Promise<RoomResponse> {
-  const playerId = (request.playerId ?? '').trim();
-  const name = (request.name ?? 'Player').trim().slice(0, 16) || 'Player';
-  if (!playerId) return reply(400, { ok: false, error: 'missing player' });
+  const identity = await identify(request, auth);
+  if ('status' in identity) return identity;
+  const { playerId, account } = identity;
+  const name = cleanName(request.name ?? account?.name);
+
+  if (request.claimGuest) {
+    if (!account) return reply(401, { ok: false, error: 'sign in first' });
+    const guestId = (request.guestId ?? '').trim();
+    if (!isGuestId(guestId)) return reply(400, { ok: false, error: 'not a valid guest id' });
+    // Holding the guest id is the proof: it never leaves the device it was
+    // made on, exactly as at the table.
+    await store.mergePlayer(guestId, playerId, name);
+    return reply(200, { ok: true, claimed: true });
+  }
+
+  if (request.deleteAccount) {
+    if (!account) return reply(401, { ok: false, error: 'sign in first' });
+    await store.forgetPlayer(playerId);
+    await auth?.deleteUser?.(account.id);
+    return reply(200, { ok: true, deleted: true });
+  }
 
   if (request.leaderboard) {
     return reply(200, { ok: true, leaderboard: await store.leaderboard(playerId, 20) });
@@ -124,6 +216,7 @@ export async function handleRoomRequest(
 
     if (request.command) {
       const command = { ...request.command, playerId, at } as RoomCommand;
+      if (command.type === 'JOIN') command.name = cleanName(command.name ?? name);
       const result = applyCommand(room, command);
       room = result.room;
       error = result.error;
@@ -215,6 +308,19 @@ export function createMemoryStore(): RoomStore & {
         row.hands += 1;
         players.set(entry.playerId, row);
       }
+    },
+    async mergePlayer(from, to, name) {
+      const guest = players.get(from);
+      if (!guest) return;
+      const row = players.get(to) ?? { name, points: 0, wins: 0, hands: 0 };
+      row.points += guest.points;
+      row.wins += guest.wins;
+      row.hands += guest.hands;
+      players.set(to, row);
+      players.delete(from);
+    },
+    async forgetPlayer(playerId) {
+      players.delete(playerId);
     },
     async leaderboard(playerId, limit) {
       const all = ranked();

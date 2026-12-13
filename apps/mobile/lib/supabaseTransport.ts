@@ -12,15 +12,10 @@
 
 import type { RoomCommand, RoomView } from '@bahay/room';
 import type { RoomTransport, TransportStatus } from './transport';
+import { ROOM_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
+import { accessToken, isSignedIn } from './auth';
 
-export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
-/**
- * A room server reached directly, bypassing Supabase — `pnpm room:dev` on a
- * laptop, or any host running the same handler. Handy for testing four seats
- * on one network before anything is deployed.
- */
-export const ROOM_URL = process.env.EXPO_PUBLIC_ROOM_URL ?? '';
+export { ROOM_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 
 export function roomEndpoint(): string {
   if (ROOM_URL) return ROOM_URL.replace(/\/$/, '');
@@ -34,6 +29,45 @@ function authHeaders(): Record<string, string> {
     apikey: SUPABASE_ANON_KEY,
     Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
   };
+}
+
+type Failure = { ok: false; error: string };
+
+function errorOf(payload: { ok: boolean; error?: string }, fallback: string): string {
+  return payload.error ?? fallback;
+}
+
+/**
+ * Every request to the room server goes through here. Signed in, it carries
+ * the session's access token and the server seats you by your account; as a
+ * guest, by this device's player id. `asAccount` is decided by the caller so a
+ * table keeps the identity it was joined with, even if you sign in mid-hand.
+ */
+export async function postRoom<T extends { ok: true }>(
+  body: Record<string, unknown>,
+  asAccount: boolean = isSignedIn(),
+): Promise<T | Failure> {
+  let token: string | null = null;
+  if (asAccount) {
+    token = await accessToken();
+    if (!token) return { ok: false, error: 'your sign-in has expired — sign in again' };
+  }
+  const response = await fetch(roomEndpoint(), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify(token ? { ...body, accessToken: token } : body),
+  });
+  let payload: (T | Failure) | null = null;
+  try {
+    payload = (await response.json()) as T | Failure;
+  } catch {
+    payload = null;
+  }
+  if (!response.ok || !payload) {
+    const said = payload && 'error' in payload ? payload.error : null;
+    return { ok: false, error: said ?? `server said ${response.status}` };
+  }
+  return payload;
 }
 
 export function onlinePlayAvailable(): boolean {
@@ -57,23 +91,18 @@ export class SupabaseTransport implements RoomTransport {
   private view: RoomView | null = null;
   private status: TransportStatus = { connection: 'connecting', error: null };
   private backoff = POLL_MS;
+  /** Fixed when the table is joined: signing in mid-hand never loses your seat. */
+  private readonly asAccount: boolean;
 
   constructor(
-    private readonly options: { code: string; playerId: string; name: string },
+    private readonly options: { code: string; playerId: string; name: string; asAccount?: boolean },
   ) {
+    this.asAccount = options.asAccount ?? isSignedIn();
     void this.poll();
   }
 
-  private async post(body: unknown): Promise<Envelope> {
-    const response = await fetch(roomEndpoint(), {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      return { ok: false, error: `server said ${response.status}` };
-    }
-    return (await response.json()) as Envelope;
+  private async post(body: Record<string, unknown>): Promise<Envelope> {
+    return postRoom<{ ok: true; view: RoomView }>(body, this.asAccount);
   }
 
   private emit(): void {
@@ -157,14 +186,8 @@ export async function quickPlayOnline(options: {
   name: string;
 }): Promise<{ code: string } | { error: string }> {
   try {
-    const response = await fetch(roomEndpoint(), {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ quickPlay: true, ...options }),
-    });
-    if (!response.ok) return { error: `server said ${response.status}` };
-    const payload = (await response.json()) as { ok: boolean; code?: string; error?: string };
-    if (!payload.ok || !payload.code) return { error: payload.error ?? 'could not find a table' };
+    const payload = await postRoom<{ ok: true; code?: string }>({ quickPlay: true, ...options });
+    if (!payload.ok || !payload.code) return { error: errorOf(payload, 'could not find a table') };
     return { code: payload.code };
   } catch {
     return { error: 'could not reach the tables' };
@@ -181,14 +204,8 @@ export type Leaderboard = {
 export async function fetchLeaderboard(playerId: string): Promise<Leaderboard | { error: string }> {
   if (!onlinePlayAvailable()) return { error: 'Online play is not set up in this build yet.' };
   try {
-    const response = await fetch(roomEndpoint(), {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ leaderboard: true, playerId }),
-    });
-    if (!response.ok) return { error: `server said ${response.status}` };
-    const payload = (await response.json()) as { ok: boolean; leaderboard?: Leaderboard; error?: string };
-    if (!payload.ok || !payload.leaderboard) return { error: payload.error ?? 'could not load the points' };
+    const payload = await postRoom<{ ok: true; leaderboard?: Leaderboard }>({ leaderboard: true, playerId });
+    if (!payload.ok || !payload.leaderboard) return { error: errorOf(payload, 'could not load the points') };
     return payload.leaderboard;
   } catch {
     return { error: 'could not reach the server' };
@@ -202,16 +219,30 @@ export async function createOnlineRoom(options: {
   ruleset: unknown;
 }): Promise<{ code: string } | { error: string }> {
   try {
-    const response = await fetch(roomEndpoint(), {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ create: true, ...options }),
-    });
-    if (!response.ok) return { error: `server said ${response.status}` };
-    const payload = (await response.json()) as { ok: boolean; code?: string; error?: string };
-    if (!payload.ok || !payload.code) return { error: payload.error ?? 'could not open the room' };
+    const payload = await postRoom<{ ok: true; code?: string }>({ create: true, ...options });
+    if (!payload.ok || !payload.code) return { error: errorOf(payload, 'could not open the room') };
     return { code: payload.code };
   } catch {
     return { error: 'could not reach the table' };
+  }
+}
+
+/** Signed in: move this device's guest points into the account. */
+export async function claimGuestPoints(guestId: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    const payload = await postRoom<{ ok: true; claimed?: true }>({ claimGuest: true, guestId }, true);
+    return payload.ok ? { ok: true } : { error: errorOf(payload, 'could not move your points') };
+  } catch {
+    return { error: 'could not reach the server' };
+  }
+}
+
+/** Signed in: delete the account and everything the server keeps about it. */
+export async function deleteAccountOnServer(): Promise<{ ok: true } | { error: string }> {
+  try {
+    const payload = await postRoom<{ ok: true; deleted?: true }>({ deleteAccount: true }, true);
+    return payload.ok ? { ok: true } : { error: errorOf(payload, 'could not delete the account') };
+  } catch {
+    return { error: 'could not reach the server' };
   }
 }

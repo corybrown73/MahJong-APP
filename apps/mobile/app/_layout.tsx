@@ -15,6 +15,7 @@ import { colors } from '../theme/tokens';
 import { useSettings } from '../store/settings';
 import { useStats } from '../store/stats';
 import { useGame } from '../store/game';
+import { useAccount } from '../store/account';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -29,12 +30,16 @@ export default function RootLayout() {
   const hydrateSettings = useSettings((s) => s.hydrate);
   const hydrateStats = useStats((s) => s.hydrate);
   const checkSaved = useGame((s) => s.checkSaved);
+  const hydrateAccount = useAccount((s) => s.hydrate);
 
   useEffect(() => {
     void hydrateSettings();
     void hydrateStats();
     void checkSaved();
-  }, [checkSaved, hydrateSettings, hydrateStats]);
+    // Restores a saved session — and, in a browser just back from Google or
+    // Facebook, finishes signing in.
+    void hydrateAccount();
+  }, [checkSaved, hydrateAccount, hydrateSettings, hydrateStats]);
 
   if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.night }} />;

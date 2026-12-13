@@ -1,0 +1,17 @@
+/**
+ * Where the online services are. Set at build time; empty means offline-only.
+ */
+
+export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+/**
+ * A room server reached directly, bypassing Supabase — `pnpm room:dev` on a
+ * laptop, or any host running the same handler. Handy for testing four seats
+ * on one network before anything is deployed.
+ */
+export const ROOM_URL = process.env.EXPO_PUBLIC_ROOM_URL ?? '';
+/**
+ * Pretend sign-in for trying accounts on a laptop, against `DEV_AUTH=1 pnpm
+ * room:dev`. Never set for a build anyone else will use.
+ */
+export const DEV_AUTH = process.env.EXPO_PUBLIC_DEV_AUTH === '1';

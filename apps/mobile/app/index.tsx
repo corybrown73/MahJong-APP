@@ -9,6 +9,7 @@ import { fontSize, radius, space, type } from '../theme/tokens';
 import { useGame } from '../store/game';
 import { useSettings } from '../store/settings';
 import { useStats } from '../store/stats';
+import { useAccount } from '../store/account';
 import { shareApp } from '../lib/invite';
 
 /** A fanned hand under the name — the tiles are the brand. */
@@ -25,6 +26,7 @@ export default function Home() {
   const { start, resume, hasSavedGame, checkSaved } = useGame();
   const ruleset = useSettings((s) => s.ruleset);
   const stats = useStats();
+  const account = useAccount((s) => s.account);
   const [shared, setShared] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function Home() {
         <MenuTile glyph="★" label="Leaderboard" onPress={() => router.push('/leaderboard')} />
         <MenuTile glyph="#" label="Stats" onPress={() => router.push('/stats')} />
         <MenuTile glyph="◆" label="Tile sets" onPress={() => router.push('/tiles')} />
+        <MenuTile glyph="●" label={account ? 'Account' : 'Sign in'} onPress={() => router.push('/account')} />
         <MenuTile glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />
         <MenuTile glyph="↗" label={shared ?? 'Share'} onPress={async () => {
           const result = await shareApp();

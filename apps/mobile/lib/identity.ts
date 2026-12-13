@@ -1,11 +1,13 @@
 /**
  * Who you are at the table.
  *
- * A random per-device id, kept forever, is enough: it is what lets you drop
- * off the bus and get your own seat and tiles back when you reconnect. No
- * account, no sign-in, nothing to lose.
+ * A random per-device id, kept forever, is enough to play: it is what lets
+ * you drop off the bus and get your own seat and tiles back when you
+ * reconnect. Signing in (lib/auth.ts) is optional; once signed in, the server
+ * seats you by your account instead, and this id's points move across.
  */
 
+import { currentAccount, saveAccountName } from './auth';
 import { loadJson, saveJson } from './storage';
 
 const KEY = 'bahay.identity.v1';
@@ -33,10 +35,15 @@ export async function getIdentity(): Promise<Identity> {
   return identity;
 }
 
+/** The name shown at tables — saved to the account too, when signed in. */
 export async function setDisplayName(name: string): Promise<Identity> {
   const identity = await getIdentity();
-  const next = { ...identity, name: name.trim().slice(0, 16) || 'Player' };
+  const next = { ...identity, name: Array.from(name.trim()).slice(0, 16).join('').trim() || 'Player' };
   cached = next;
   await saveJson(KEY, next);
+  const account = currentAccount();
+  if (account && next.name !== 'Player' && account.name !== next.name) {
+    await saveAccountName(next.name).catch(() => undefined);
+  }
   return next;
 }

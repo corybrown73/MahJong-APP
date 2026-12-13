@@ -119,6 +119,15 @@ A win is worth 10, plus 5 for drawing it yourself and 5 for each big hand
 who plays the hand out gets 1. Points are recorded by the server, once per
 hand, and the leaderboard shows names and points only.
 
+### Accounts
+
+Signing in is optional: Apple, Google, Facebook or an emailed code, on the
+Account screen. Guests play everything; an account keeps your points on
+every phone and in the browser, and a guest's points move into it at
+sign-in. The server checks each sign-in token and seats the player by their
+account. Turning the providers on is a few console steps:
+[docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md).
+
 ## What the player is promised
 
 - **Legibility over speed.** Every call is announced, animated, and held.
@@ -131,7 +140,7 @@ hand, and the leaderboard shows names and points only.
   all a config object surfaced in Settings, with presets.
 - **The win screen itemizes everything.** Line by line, so nobody ever
   wonders why they were paid what they were paid.
-- **No dark patterns.** No timers, no ads, no purchasable chips.
+- **No dark patterns.** No timers, no ads, nothing for sale that helps you win.
 
 ## Status
 
