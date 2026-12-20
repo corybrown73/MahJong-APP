@@ -95,6 +95,11 @@ export class SupabaseTransport implements RoomTransport {
   /** Fixed when the table is joined: signing in mid-hand never loses your seat. */
   private readonly asAccount: boolean;
 
+  /** The table this transport is sitting at. */
+  get code(): string {
+    return this.options.code;
+  }
+
   constructor(
     private readonly options: { code: string; playerId: string; name: string; asAccount?: boolean },
   ) {
@@ -114,6 +119,24 @@ export class SupabaseTransport implements RoomTransport {
 
   private async post(body: Record<string, unknown>): Promise<Envelope> {
     return postRoom<{ ok: true; view: RoomView }>(body, this.asAccount);
+  }
+
+  /**
+   * Show the table your tile set. The server checks you own it with the store
+   * before anyone else sees it; it answers with the set it will show.
+   */
+  async look(tileSet: string, storeUserId: string | null): Promise<string | null> {
+    try {
+      const payload = await postRoom<{ ok: true; look?: string }>(
+        { look: { code: this.options.code, tileSet, storeUserId: storeUserId ?? undefined }, playerId: this.options.playerId },
+        this.asAccount,
+      );
+      if (!payload.ok) return null;
+      this.schedule(0);
+      return payload.look ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /**

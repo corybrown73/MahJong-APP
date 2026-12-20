@@ -28,6 +28,8 @@ export type Occupant =
       connected: boolean;
       /** Wall-clock of the last thing we heard from them. */
       lastSeenAt: number;
+      /** The tile set everyone sees on their tiles — only ever one the server checked they own. */
+      tileSet?: string;
     }
   | { kind: 'ai'; difficulty: Difficulty; name: string }
   | { kind: 'open' };
@@ -150,6 +152,8 @@ export type SeatView = {
   isYou: boolean;
   /** You blocked whoever sits here: their name is hidden from you. */
   blocked: boolean;
+  /** The tile set this player's tiles are shown in. 'classic' unless they own another. */
+  tileSet: string;
 };
 
 export type RoomView = {

@@ -50,6 +50,11 @@ export async function restore(): Promise<{ entitlements: string[] } | { error: s
   return { error: 'Purchases are restored in the app.' };
 }
 
+/** Who the store knows this player as (only the pretend store, in a browser). */
+export async function storeUserId(): Promise<string | null> {
+  return DEV_PURCHASES ? 'dev' : null;
+}
+
 /** Called when the store's own record changes (e.g. a purchase on another device). */
 export function onStoreChange(_listener: (entitlements: string[]) => void): () => void {
   return () => undefined;

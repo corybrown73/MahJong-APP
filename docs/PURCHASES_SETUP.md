@@ -7,6 +7,10 @@ The code is done:
 - A set only goes on the table once it's owned.
 - Signed-in players see the sets they bought on their phone in the browser
   version too.
+- **Everyone at an online table sees your set** on your hidden tiles,
+  discards and melds, once the server has checked with RevenueCat that you
+  own it. Tapping a player with a premium set names it and offers a "See
+  tile sets" button.
 
 What's left is setting up the products in the stores and in RevenueCat,
 which only the account owner can do.
@@ -76,10 +80,14 @@ as one-time products. Then link Play to RevenueCat with a service account
   eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_ANDROID_KEY --value goog_... --visibility plaintext
   ```
 - **The server (secret key):** add a GitHub repository secret named
-  `REVENUECAT_SECRET_KEY`. The web workflow passes it to the room server.
-  It lets the browser version show the sets an account owns, and it never
-  reaches a phone or a browser. Without it, the web version shows Jade
-  Classic only.
+  `REVENUECAT_SECRET_KEY`. The web workflow passes it to the room server,
+  and it never reaches a phone or a browser. The server uses it to:
+  - **show your set to the rest of the table.** It never takes an app's
+    word for what a player owns.
+  - show the browser version the sets an account owns.
+
+  Without it, everyone sees everyone else in Jade Classic (your own screen
+  still shows your sets).
 
 ## 5. Test before submitting
 
@@ -117,6 +125,13 @@ as one-time products. Then link Play to RevenueCat with a service account
   has, using the secret key.
 - **What's owned** is cached on the device, so the right tiles show from the
   first frame, then refreshed from the store.
-- **Phase 2:** let other players at the table see your set on your
-  discards and melds (the plan's "shop window"), and add felts and table
-  finishes as new products.
+- **Showing your set to the table:**
+  - When you sit down, the app sends the set you have on, plus the store's
+    id for you: the account if signed in, otherwise RevenueCat's anonymous
+    id.
+  - The server asks RevenueCat whether you own the set (entitlement
+    `tiles_<set>`). Each seat stores the result.
+  - Changing or buying a set mid-game sends it again.
+  - Anything that can't be verified is shown as Jade Classic.
+- **Next:** felts and table finishes as new products, sold and shown the
+  same way.

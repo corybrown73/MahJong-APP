@@ -22,12 +22,29 @@ import { Body, Button, Screen, Title } from '../components/ui';
 import { legalForView, useRoom } from '../store/room';
 import { useRejoin } from '../components/useRejoin';
 import { PlayerSheet } from '../components/PlayerSheet';
+import { useSettings } from '../store/settings';
+import { colors, type Palette } from '../theme/tokens';
+import { tileSetById, withTileSet } from '../theme/tileSets';
 
 export default function OnlineTableScreen() {
   const room = useRoom();
   const view = room.view;
   const [claimProgress, setClaimProgress] = useState<number | null>(null);
   const [playerSeat, setPlayerSeat] = useState<SeatId | null>(null);
+  const highContrast = useSettings((s) => s.highContrast);
+  // Everyone else's tiles in the set they own (the server checked). Your own
+  // seat keeps your palette, which already wears your set.
+  const lookKey = view?.seats.map((seat) => seat.tileSet).join(',') ?? '';
+  const seatPalettes = useMemo(() => {
+    const out: Partial<Record<SeatId, Palette>> = {};
+    if (!view || highContrast) return out;
+    for (const seat of view.seats) {
+      if (seat.isYou || seat.tileSet === 'classic') continue;
+      out[seat.seat as SeatId] = withTileSet(colors, tileSetById(seat.tileSet));
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookKey, highContrast]);
   useRejoin();
 
   useEffect(() => {
@@ -148,6 +165,7 @@ export default function OnlineTableScreen() {
       onMoveTile={room.moveTile}
       onToggleHint={room.toggleHint}
       onNextHand={room.nextHand}
+      seatPalettes={seatPalettes}
       onPlayerTap={(target) => {
         const occupant = view.seats[target];
         if (occupant?.kind !== 'human' || occupant.isYou) return false;

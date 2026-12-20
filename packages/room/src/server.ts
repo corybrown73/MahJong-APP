@@ -74,10 +74,12 @@ export interface RoomAuth {
   /** Delete the account itself from the auth service. */
   deleteUser?(userId: string): Promise<void>;
   /**
-   * The store entitlements (tile sets) this account owns — from RevenueCat,
-   * where the account id is the RevenueCat user. Absent: nothing is owned.
+   * The store entitlements (tile sets) a store customer owns — from
+   * RevenueCat. The customer is the account id for a signed-in player, or the
+   * store's own anonymous id for one who is not. Absent: nothing can be
+   * verified, so every player shows Jade Classic to the others.
    */
-  entitlements?(userId: string): Promise<string[]>;
+  entitlements?(storeUserId: string): Promise<string[]>;
 }
 
 /**
@@ -141,6 +143,11 @@ export type RoomRequest = {
   report?: { code?: string; seat?: number; reason?: string; details?: string };
   /** Signed in: which tile sets the account owns. */
   entitlements?: boolean;
+  /**
+   * Show the table your tile set. The server checks you own it with the
+   * store, as your account or as `storeUserId` (the store's anonymous id).
+   */
+  look?: { code?: string; tileSet?: string; storeUserId?: string };
 };
 
 export type RoomResponse = {
@@ -155,6 +162,7 @@ export type RoomResponse = {
     | { ok: true; blocks: BlockedPlayer[] }
     | { ok: true; reported: true }
     | { ok: true; entitlements: string[] }
+    | { ok: true; look: string; view: RoomView }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -221,6 +229,8 @@ export async function handleRoomRequest(
     await store.mergePlayer(guestId, playerId, name);
     return reply(200, { ok: true, claimed: true });
   }
+
+  if (request.look) return showLook(store, playerId, account, request.look, auth, now);
 
   if (request.entitlements) {
     if (!account) return reply(401, { ok: false, error: 'sign in to see your tile sets' });
@@ -419,6 +429,56 @@ async function reportSeat(
     });
   }
   return reply(200, { ok: true, reported: true });
+}
+
+/** Tile-set ids are short lowercase words; the entitlement is `tiles_<id>`. */
+const TILE_SET_ID = /^[a-z]{1,24}$/;
+/** RevenueCat ids: account uuids, or `$RCAnonymousID:` and hex. */
+const STORE_USER_ID = /^[A-Za-z0-9$:_.-]{1,100}$/;
+
+/**
+ * The tile set to show the table for this player: the one asked for if the
+ * store confirms they own it, otherwise Jade Classic. A set is never shown to
+ * other people on the client's word alone.
+ */
+async function verifiedTileSet(
+  wanted: string | undefined,
+  account: AccountUser | null,
+  storeUserId: string | undefined,
+  auth: RoomAuth | undefined,
+): Promise<string> {
+  if (!wanted || wanted === 'classic' || !TILE_SET_ID.test(wanted)) return 'classic';
+  if (!auth?.entitlements) return 'classic';
+  const customer = account?.id ?? (storeUserId && STORE_USER_ID.test(storeUserId) ? storeUserId : null);
+  if (!customer) return 'classic';
+  try {
+    const owned = await auth.entitlements(customer);
+    return owned.includes(`tiles_${wanted}`) || owned.includes('*') ? wanted : 'classic';
+  } catch {
+    return 'classic';
+  }
+}
+
+async function showLook(
+  store: RoomStore,
+  playerId: PlayerId,
+  account: AccountUser | null,
+  look: { code?: string; tileSet?: string; storeUserId?: string },
+  auth: RoomAuth | undefined,
+  now: () => number,
+): Promise<RoomResponse> {
+  const code = String(look.code ?? '').trim().toUpperCase();
+  if (!code) return reply(400, { ok: false, error: 'missing room code' });
+  const tileSet = await verifiedTileSet(look.tileSet, account, look.storeUserId, auth);
+  const updated = await updateRoom(store, code, now(), (room) => {
+    const seat = room.seats.findIndex((occupant) => occupant.kind === 'human' && occupant.playerId === playerId);
+    if (seat < 0) return 'you are not seated here';
+    const occupant = room.seats[seat];
+    if (occupant.kind === 'human') room.seats[seat] = { ...occupant, tileSet };
+    return undefined;
+  });
+  if ('error' in updated) return reply(updated.status, { ok: false, error: updated.error });
+  return reply(200, { ok: true, look: tileSet, view: roomView(updated.room, playerId) });
 }
 
 async function openTable(

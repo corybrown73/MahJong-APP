@@ -24,11 +24,16 @@ import {
 } from '../lib/supabaseTransport';
 import { motion, speedMultiplier } from '../theme/tokens';
 import { useSettings } from './settings';
+import { useShop } from './shop';
+import { storeUserId } from '../lib/purchases';
 import { useStats } from './stats';
 import type { Banner } from './game';
 
 /** The house book's words for a call, used on the announcement banner. */
 const SAVED_TABLE_KEY = 'bahay.onlineTable.v1';
+
+/** The table and tile set last shown, so the same look is not sent twice. */
+let lastLook = '';
 
 const CALL_HEADLINES: Record<CallType, string> = {
   chow: 'CHOW',
@@ -69,6 +74,11 @@ type RoomStore = {
   resumeOnline: () => Promise<boolean>;
   /** Block whoever sits in `seat` at this online table. Resolves to an error, or null. */
   blockSeat: (seat: SeatId) => Promise<string | null>;
+  /**
+   * Show this online table the tile set you have on (if you own it): on
+   * sitting down, and whenever you change or buy one.
+   */
+  shareLook: () => Promise<void>;
   /** Report whoever sits in `seat` at this online table. Resolves to an error, or null. */
   reportSeat: (seat: SeatId, reason: ReportReason, details?: string) => Promise<string | null>;
 
@@ -292,6 +302,8 @@ export const useRoom = create<RoomStore>((set, get) => {
         }),
       );
       remember(created.code);
+      lastLook = '';
+      void get().shareLook();
       set({ joinError: null });
       return created.code;
     },
@@ -313,6 +325,8 @@ export const useRoom = create<RoomStore>((set, get) => {
       lastEventAt = 0;
       attach(new SupabaseTransport({ code: found.code, playerId: identity.playerId, name: identity.name }));
       remember(found.code);
+      lastLook = '';
+      void get().shareLook();
       set({ joinError: null });
       return found.code;
     },
@@ -353,6 +367,8 @@ export const useRoom = create<RoomStore>((set, get) => {
         return false;
       }
       remember(code.trim().toUpperCase());
+      lastLook = '';
+      void get().shareLook();
       set({ joinError: null });
       return true;
     },
@@ -368,6 +384,19 @@ export const useRoom = create<RoomStore>((set, get) => {
       }
       if (transport?.kind === 'supabase') forget();
       detach();
+    },
+
+    shareLook: async () => {
+      const transport = get().transport;
+      if (!(transport instanceof SupabaseTransport)) return;
+      const chosen = useSettings.getState().tileSet;
+      const tileSet = useShop.getState().owned.includes(chosen) ? chosen : 'classic';
+      const key = `${transport.code}:${tileSet}`;
+      // Classic is what every seat shows anyway: no need to say it on arrival.
+      if (key === lastLook || (lastLook === '' && tileSet === 'classic')) return;
+      lastLook = key;
+      const shown = await transport.look(tileSet, await storeUserId());
+      if (shown === null) lastLook = ''; // try again next time
     },
 
     blockSeat: async (seat) => {
@@ -569,3 +598,12 @@ function describeTileShort(tile: { kind: string; suit?: string; rank?: number; f
   const names: Record<string, string> = { balls: 'dots', sticks: 'bamboo', chars: 'characters' };
   return `${tile.rank} ${names[tile.suit ?? ''] ?? ''}`.trim();
 }
+
+// Put on a different set, or buy one, while sitting at an online table: the
+// table sees it at once.
+useSettings.subscribe((state, previous) => {
+  if (state.tileSet !== previous.tileSet) void useRoom.getState().shareLook();
+});
+useShop.subscribe((state, previous) => {
+  if (state.owned !== previous.owned) void useRoom.getState().shareLook();
+});

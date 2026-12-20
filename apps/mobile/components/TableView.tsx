@@ -43,7 +43,7 @@ import { describeMeld } from './Seats';
 import { Tile } from './Tile';
 import { WinScreen } from './WinScreen';
 import { Backdrop, Body, Muted, Term, usePalette } from './ui';
-import { fontSize, motion, onBrass, radius, space, speedMultiplier, type } from '../theme/tokens';
+import { fontSize, motion, onBrass, radius, space, speedMultiplier, type, type Palette } from '../theme/tokens';
 import { useSettings } from '../store/settings';
 import type { Banner } from '../store/game';
 
@@ -92,6 +92,8 @@ export type TableViewProps = {
    * (block, report) and return true; otherwise the seat is just described.
    */
   onPlayerTap?: (seat: SeatId) => boolean;
+  /** Other players' tile sets, by seat (online tables). */
+  seatPalettes?: Partial<Record<SeatId, Palette>>;
 };
 
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
@@ -353,6 +355,7 @@ export function TableView(props: TableViewProps) {
             names={names}
             waiting={waiting}
             palette={palette}
+            seatPalettes={props.seatPalettes}
             onTapDiscard={setInspecting}
             onTapMeld={(meld) => setNote(describeMeld(meld))}
             onTapSeat={describeSeat}

@@ -12,6 +12,7 @@ import type { ReportReason, SeatView } from '@bahay/room';
 import { Body, Button, Muted, Term, usePalette } from './ui';
 import { fontSize, radius, space, type } from '../theme/tokens';
 import { useRoom } from '../store/room';
+import { tileSetById } from '../theme/tileSets';
 
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
 
@@ -69,6 +70,9 @@ export function PlayerSheet({ seat, onClose }: { seat: SeatView | null; onClose:
             {WIND_NAMES[seat.seat]} chair{seat.isHost ? ' · host' : ''}
             {seat.blocked ? ' · blocked by you' : ''}
           </Muted>
+          {seat.tileSet !== 'classic' ? (
+            <Muted style={{ fontSize: fontSize.small }}>Playing with {tileSetById(seat.tileSet).name} tiles</Muted>
+          ) : null}
 
           {step === 'menu' ? (
             <View style={styles.actions}>
@@ -76,6 +80,16 @@ export function PlayerSheet({ seat, onClose }: { seat: SeatView | null; onClose:
                 <Button label="Block" tone="secondary" onPress={() => setStep('block')} />
               ) : null}
               <Button label="Report" tone="secondary" onPress={() => setStep('report')} />
+              {seat.tileSet !== 'classic' ? (
+                <Button
+                  label="See tile sets"
+                  tone="ghost"
+                  onPress={() => {
+                    close();
+                    router.push('/tiles');
+                  }}
+                />
+              ) : null}
               <Button label="Close" tone="ghost" onPress={close} />
             </View>
           ) : null}

@@ -117,6 +117,21 @@ export async function restore(): Promise<{ entitlements: string[] } | { error: s
   }
 }
 
+/**
+ * Who the store knows this player as — the account id when signed in, the
+ * store's anonymous id otherwise — so the room server can check with the store
+ * which sets they own before showing them to the table.
+ */
+export async function storeUserId(): Promise<string | null> {
+  if (DEV_PURCHASES) return 'dev';
+  if (!configured) return null;
+  try {
+    return await Purchases.getAppUserID();
+  } catch {
+    return null;
+  }
+}
+
 export function onStoreChange(listener: (entitlements: string[]) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

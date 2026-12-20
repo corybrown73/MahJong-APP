@@ -46,6 +46,11 @@ type Props = {
   /** Seats the table is waiting on — their nameplate and wind light up. */
   waiting: SeatId[];
   palette: Palette;
+  /**
+   * Other players' tile sets: each seat's discards, melds and hidden tiles
+   * are drawn in its owner's colours. Seats left out use `palette`.
+   */
+  seatPalettes?: Partial<Record<SeatId, Palette>>;
   onTapDiscard?: (tile: TileModel) => void;
   onTapMeld?: (meld: Meld) => void;
   onTapSeat?: (seat: SeatId) => void;
@@ -70,6 +75,7 @@ export const MahjongTable = memo(function MahjongTable({
   names,
   waiting,
   palette,
+  seatPalettes,
   onTapDiscard,
   onTapMeld,
   onTapSeat,
@@ -98,6 +104,7 @@ export const MahjongTable = memo(function MahjongTable({
         const side = sideOf(seat, viewerSeat);
         const player = view.players[seat];
         const discards = view.discards.filter((d) => d.from === seat && !d.claimed);
+        const tiles = seatPalettes?.[seat] ?? palette;
         return (
           <React.Fragment key={seat}>
             <DiscardZone
@@ -105,7 +112,7 @@ export const MahjongTable = memo(function MahjongTable({
               maxTile={Math.max(26, Math.min(g.width, g.height) * 0.062)}
               tiles={discards.map((d) => d.tile)}
               lastId={lastId}
-              palette={palette}
+              palette={tiles}
               onTap={onTapDiscard}
             />
             <EdgeBand
@@ -113,7 +120,7 @@ export const MahjongTable = memo(function MahjongTable({
               side={side}
               concealed={side === 'bottom' && !spectating ? 0 : player.concealedCount}
               melds={player.melds as Meld[]}
-              palette={palette}
+              palette={tiles}
               onTapMeld={onTapMeld}
             />
             <NamePlate

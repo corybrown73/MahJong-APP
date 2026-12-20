@@ -131,8 +131,9 @@ account. Turning the providers on is a few console steps:
 ### Tile sets
 
 Premium tile sets are one-time purchases on phones, through RevenueCat, with
-Restore purchases. The browser version sells nothing, but shows what a
-signed-in account owns. Product ids, store and RevenueCat steps:
+Restore purchases. At an online table, everyone sees your set on your tiles,
+once the server has checked with RevenueCat that you own it. The browser
+version sells nothing, but shows what a signed-in account owns. Product ids, store and RevenueCat steps:
 [docs/PURCHASES_SETUP.md](docs/PURCHASES_SETUP.md).
 
 ### Safety

@@ -810,6 +810,7 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
       seat,
       name: hidden.has(seat) ? BLOCKED_NAME : occupantName(occupant),
       blocked: hidden.has(seat),
+      tileSet: (occupant.kind === 'human' && occupant.tileSet) || 'classic',
       kind: occupant.kind,
       connected: occupant.kind === 'human' ? occupant.connected : occupant.kind === 'ai',
       isHost: occupant.kind === 'human' && occupant.playerId === room.hostId,
