@@ -7,8 +7,11 @@
  * suits apart by shape as well as colour, and high contrast always overrides
  * a set, because legibility comes before looks.
  *
- * Prices are the planned App Store tiers. Until purchases ship every set can
- * be tried for free, and the screen says so.
+ * Premium sets are one-time App Store / Google Play purchases, sold through
+ * RevenueCat (lib/purchases). Each has a product (what the store sells) and
+ * an entitlement (what owning it unlocks); the collection product unlocks
+ * all of them. Prices shown come from the store; `price` here is only the
+ * planned tier, for the test store and for setting the products up.
  */
 
 import type { Palette } from './tokens';
@@ -37,6 +40,9 @@ export type TileSet = {
   blurb: string;
   /** null: included with the game. Otherwise the planned price in USD. */
   price: number | null;
+  /** Store product and RevenueCat entitlement, for premium sets. */
+  productId?: string;
+  entitlement?: string;
   colors: Partial<TileColors>;
 };
 
@@ -50,6 +56,8 @@ export const TILE_SETS: readonly TileSet[] = [
   },
   {
     id: 'onyx',
+    productId: 'com.mahjwithfriends.app.tiles.onyx',
+    entitlement: 'tiles_onyx',
     name: 'Midnight Onyx',
     blurb: 'Black faces, engraving filled with gold leaf.',
     price: 2.99,
@@ -68,6 +76,8 @@ export const TILE_SETS: readonly TileSet[] = [
   },
   {
     id: 'rose',
+    productId: 'com.mahjwithfriends.app.tiles.rose',
+    entitlement: 'tiles_rose',
     name: 'Rose Quartz',
     blurb: 'Blush backs and berry engraving.',
     price: 1.99,
@@ -85,6 +95,8 @@ export const TILE_SETS: readonly TileSet[] = [
   },
   {
     id: 'lacquer',
+    productId: 'com.mahjwithfriends.app.tiles.lacquer',
+    entitlement: 'tiles_lacquer',
     name: 'Imperial Lacquer',
     blurb: 'Cinnabar backs, ivory faces, a brass seal.',
     price: 1.99,
@@ -99,6 +111,8 @@ export const TILE_SETS: readonly TileSet[] = [
   },
   {
     id: 'ocean',
+    productId: 'com.mahjwithfriends.app.tiles.ocean',
+    entitlement: 'tiles_ocean',
     name: 'Sea Glass',
     blurb: 'Tumbled blue-green glass and coral engraving.',
     price: 1.99,
@@ -116,6 +130,8 @@ export const TILE_SETS: readonly TileSet[] = [
   },
   {
     id: 'capiz',
+    productId: 'com.mahjwithfriends.app.tiles.capiz',
+    entitlement: 'tiles_capiz',
     name: 'Capiz Pearl',
     blurb: 'Pearly faces with a lavender shell back.',
     price: 2.99,
@@ -132,6 +148,24 @@ export const TILE_SETS: readonly TileSet[] = [
     },
   },
 ];
+
+/** Every premium set at once, for less than buying them one by one. */
+export const COLLECTION = {
+  productId: 'com.mahjwithfriends.app.tiles.collection',
+  name: 'The Parlor Collection',
+  blurb: 'All five premium sets, for less than four of them.',
+  price: 6.99,
+} as const;
+
+export const PREMIUM_SETS = TILE_SETS.filter((set) => set.price !== null);
+
+/** The sets a list of owned entitlements unlocks — Jade Classic always. */
+export function ownedSetIds(entitlements: readonly string[]): string[] {
+  const have = new Set(entitlements);
+  return TILE_SETS.filter((set) => set.price === null || (set.entitlement && have.has(set.entitlement))).map(
+    (set) => set.id,
+  );
+}
 
 export function tileSetById(id: string | undefined): TileSet {
   return TILE_SETS.find((set) => set.id === id) ?? TILE_SETS[0];

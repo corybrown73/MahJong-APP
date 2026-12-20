@@ -128,6 +128,13 @@ sign-in. The server checks each sign-in token and seats the player by their
 account. Turning the providers on is a few console steps:
 [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md).
 
+### Tile sets
+
+Premium tile sets are one-time purchases on phones, through RevenueCat, with
+Restore purchases. The browser version sells nothing, but shows what a
+signed-in account owns. Product ids, store and RevenueCat steps:
+[docs/PURCHASES_SETUP.md](docs/PURCHASES_SETUP.md).
+
 ### Safety
 
 Tap a player at an online table, or their chair in the lobby, to **block**

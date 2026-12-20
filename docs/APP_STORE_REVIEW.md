@@ -110,10 +110,18 @@ How this review was done:
    ([SIGN_IN_SETUP.md](SIGN_IN_SETUP.md)).
 
 ### Blockers — code (next to build)
-5. **Purchases.** Before a store build, either add in-app purchases (through
-   RevenueCat) or make the premium tile sets preview-only. Today every set
-   is free with the note "free in preview", and unlocking paid content
-   outside in-app purchase breaks guideline 3.1.1.
+5. ~~**Purchases**~~ **Built (December 2026):**
+   - Each premium tile set is a one-time purchase through RevenueCat, plus
+     The Parlor Collection (all five, $6.99).
+   - Restore purchases is included.
+   - A set goes on the table only once it's owned, and "free in preview" is
+     gone.
+   - The browser sells nothing. Signed in, it shows the sets the account
+     owns.
+   - Tested end to end with a pretend store.
+   - **Still to do — you:** create the products in App Store Connect and
+     RevenueCat, and set the keys ([PURCHASES_SETUP.md](PURCHASES_SETUP.md)).
+     Production phone builds refuse to build without the store key.
 6. ~~**Report and block a player**~~ **Done (December 2026):**
    - **Block:** tap a player's seat at the table, or their chair in the
      lobby. Their name is hidden from you, and the matchmaker never seats

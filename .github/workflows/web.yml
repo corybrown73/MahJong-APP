@@ -121,6 +121,25 @@ jobs:
         # player with their own view.
         run: supabase functions deploy bahay-room --remote="$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
 
+      - name: Give the room server its store key
+        # Optional. With a REVENUECAT_SECRET_KEY repository secret, the browser
+        # version can show the tile sets an account bought in the app
+        # (docs/PURCHASES_SETUP.md). The key goes straight to the function's
+        # secrets and is never printed.
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        env:
+          REVENUECAT_SECRET_KEY: ${{ secrets.REVENUECAT_SECRET_KEY }}
+        run: |
+          if [ -z "$REVENUECAT_SECRET_KEY" ]; then
+            echo "No REVENUECAT_SECRET_KEY secret: the web version shows only Jade Classic."
+            exit 0
+          fi
+          jq -n --arg value "$REVENUECAT_SECRET_KEY" '[{name: "REVENUECAT_SECRET_KEY", value: $value}]' |
+            curl -sS --fail-with-body -o /dev/null -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+              --data @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets"
+          echo "Store key set."
+
       - name: Look up the public address and key
         id: keys
         if: env.SUPABASE_ACCESS_TOKEN != ''

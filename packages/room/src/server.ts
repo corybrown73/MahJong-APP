@@ -73,6 +73,11 @@ export interface RoomAuth {
   verify(token: string): Promise<AccountUser | null>;
   /** Delete the account itself from the auth service. */
   deleteUser?(userId: string): Promise<void>;
+  /**
+   * The store entitlements (tile sets) this account owns — from RevenueCat,
+   * where the account id is the RevenueCat user. Absent: nothing is owned.
+   */
+  entitlements?(userId: string): Promise<string[]>;
 }
 
 /**
@@ -134,6 +139,8 @@ export type RoomRequest = {
   blocks?: boolean;
   /** Report whoever sits in `seat` at table `code`. */
   report?: { code?: string; seat?: number; reason?: string; details?: string };
+  /** Signed in: which tile sets the account owns. */
+  entitlements?: boolean;
 };
 
 export type RoomResponse = {
@@ -147,6 +154,7 @@ export type RoomResponse = {
     | { ok: true; unblocked: true }
     | { ok: true; blocks: BlockedPlayer[] }
     | { ok: true; reported: true }
+    | { ok: true; entitlements: string[] }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -212,6 +220,15 @@ export async function handleRoomRequest(
     // made on, exactly as at the table.
     await store.mergePlayer(guestId, playerId, name);
     return reply(200, { ok: true, claimed: true });
+  }
+
+  if (request.entitlements) {
+    if (!account) return reply(401, { ok: false, error: 'sign in to see your tile sets' });
+    try {
+      return reply(200, { ok: true, entitlements: (await auth?.entitlements?.(account.id)) ?? [] });
+    } catch {
+      return reply(503, { ok: false, error: 'could not check your tile sets, try again' });
+    }
   }
 
   if (request.deleteAccount) {

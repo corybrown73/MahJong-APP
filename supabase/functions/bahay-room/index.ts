@@ -271,6 +271,29 @@ const auth = {
     const { error } = await db.auth.admin.deleteUser(userId);
     if (error) throw new Error(error.message);
   },
+
+  /**
+   * Tile sets the account owns, from RevenueCat — where the app makes the
+   * Supabase user id the RevenueCat user. The secret key is an edge-function
+   * secret (REVENUECAT_SECRET_KEY) and never reaches a client. Without it,
+   * nothing is owned on the web; the phone apps ask RevenueCat themselves.
+   */
+  async entitlements(userId: string) {
+    const key = Deno.env.get('REVENUECAT_SECRET_KEY');
+    if (!key) return [];
+    const response = await fetch(
+      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`,
+      { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } },
+    );
+    if (!response.ok) throw new Error(`RevenueCat said ${response.status}`);
+    const body = (await response.json()) as {
+      subscriber?: { entitlements?: Record<string, { expires_date: string | null }> };
+    };
+    const now = Date.now();
+    return Object.entries(body.subscriber?.entitlements ?? {})
+      .filter(([, entitlement]) => !entitlement.expires_date || Date.parse(entitlement.expires_date) > now)
+      .map(([id]) => id);
+  },
 };
 
 Deno.serve(async (request: Request) => {

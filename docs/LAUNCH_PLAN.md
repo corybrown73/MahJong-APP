@@ -270,6 +270,8 @@ borrow a premium set for one game.
 
 ### How purchases work
 
+*Built December 2026. Setup steps: [PURCHASES_SETUP.md](PURCHASES_SETUP.md).*
+
 - **StoreKit through RevenueCat** (`react-native-purchases`). One SDK covers
   iOS and Android, keeps the server's record of who owns what, and handles
   restoring purchases. It's free up to $2,500 in monthly tracked revenue,
@@ -342,7 +344,7 @@ at a few hundred monthly players who buy.
 |---|---|---|
 | 4.8 | Google/Facebook sign-in without Apple | Ship all three together |
 | 5.1.1(v) | No way to delete an account in the app | Settings → Delete account, plus Apple token revoke |
-| 3.1.1 | Paid items unlocked any other way | **Remove the "free in preview" wording** and route every premium set through IAP in the store build |
+| 3.1.1 | Paid items unlocked any other way | Done: premium sets go on the table only once bought through in-app purchase; "free in preview" is gone |
 | 1.2 | Player names or chat without report/block | Name filter, Report/Block, preset chat |
 | 2.1 | Reviewer can't find multiplayer, or the app crashes | Clear review notes; house players fill tables |
 | 3.1.2 | Subscription disclosures missing | Club waits until v1.1 |

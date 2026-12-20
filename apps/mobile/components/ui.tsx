@@ -30,14 +30,18 @@ import {
 import { useSettings } from '../store/settings';
 import { useSvgIds } from '../lib/svgId';
 import { tileSetById, withTileSet } from '../theme/tileSets';
+import { useShop } from '../store/shop';
 
 export function usePalette(): Palette {
   const highContrast = useSettings((s) => s.highContrast);
   const tileSet = useSettings((s) => s.tileSet);
+  const owned = useShop((s) => s.owned);
   // High contrast wins over any tile set: it exists so the tiles can be read.
+  // And only a set you own goes on the table.
+  const usable = owned.includes(tileSet) ? tileSet : 'classic';
   return useMemo(
-    () => (highContrast ? highContrastColors : withTileSet(colors, tileSetById(tileSet))),
-    [highContrast, tileSet],
+    () => (highContrast ? highContrastColors : withTileSet(colors, tileSetById(usable))),
+    [highContrast, usable],
   );
 }
 

@@ -10,6 +10,8 @@
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co --visibility plaintext
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --visibility plaintext
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPPORT_EMAIL --value <support address> --visibility plaintext
+//   eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --value appl_... --visibility plaintext
+//   eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_ANDROID_KEY --value goog_... --visibility plaintext
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE === 'production') {
     // The support address is published on Help & safety (App Review 1.2).
@@ -24,6 +26,18 @@ module.exports = ({ config }) => {
     }
     if (process.env.EXPO_PUBLIC_DEV_AUTH === '1') {
       throw new Error('Production build stopped: EXPO_PUBLIC_DEV_AUTH turns on pretend sign-in.');
+    }
+    if (process.env.EXPO_PUBLIC_DEV_PURCHASES === '1') {
+      throw new Error('Production build stopped: EXPO_PUBLIC_DEV_PURCHASES gives tile sets away.');
+    }
+    // Without its store key a phone build cannot sell tile sets, so every
+    // Buy button would be dead — App Review 2.1 again.
+    const storeKey = {
+      ios: 'EXPO_PUBLIC_REVENUECAT_IOS_KEY',
+      android: 'EXPO_PUBLIC_REVENUECAT_ANDROID_KEY',
+    }[process.env.EAS_BUILD_PLATFORM ?? ''];
+    if (storeKey && !process.env[storeKey]) {
+      throw new Error(`Production build stopped: ${storeKey} not set. See docs/PURCHASES_SETUP.md.`);
     }
   }
   const baseUrl = process.env.EXPO_BASE_URL?.replace(/\/+$/, '') || undefined;

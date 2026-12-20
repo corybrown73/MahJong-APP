@@ -20,3 +20,14 @@ export const DEV_AUTH = process.env.EXPO_PUBLIC_DEV_AUTH === '1';
  * apps with user-generated content to publish a way to get in touch (1.2).
  */
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '';
+/**
+ * RevenueCat public SDK keys (Project settings → API keys), one per store.
+ * Public by design: they can only read and make purchases for this app.
+ */
+export const REVENUECAT_IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
+export const REVENUECAT_ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '';
+/**
+ * A pretend store for trying the shop on a laptop: every purchase succeeds
+ * at once and nothing is charged. Never set for a build anyone else will use.
+ */
+export const DEV_PURCHASES = process.env.EXPO_PUBLIC_DEV_PURCHASES === '1';

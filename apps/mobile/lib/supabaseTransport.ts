@@ -308,3 +308,18 @@ export async function unblockPlayer(playerId: string, ref: string): Promise<{ ok
     return { error: 'could not reach the server' };
   }
 }
+
+/**
+ * Signed in: the tile-set entitlements the account owns, as the server reads
+ * them from RevenueCat. How the browser learns what was bought in the app.
+ */
+export async function fetchEntitlements(): Promise<string[] | { error: string }> {
+  if (!onlinePlayAvailable()) return [];
+  try {
+    const payload = await postRoom<{ ok: true; entitlements?: string[] }>({ entitlements: true }, true);
+    if (!payload.ok || !payload.entitlements) return { error: errorOf(payload, 'could not check your tile sets') };
+    return payload.entitlements;
+  } catch {
+    return { error: 'could not reach the server' };
+  }
+}

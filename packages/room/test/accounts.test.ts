@@ -185,3 +185,27 @@ describe('names', () => {
     });
   });
 });
+
+describe('tile sets owned by an account', () => {
+  it('reads them from the store for a signed-in player', async () => {
+    const store = createMemoryStore();
+    const auth: RoomAuth = {
+      verify: async (token) => (token === 'good:abc:Cory' ? { id: 'abc', name: 'Cory' } : null),
+      entitlements: async (userId) => (userId === 'abc' ? ['tiles_onyx'] : []),
+    };
+    const reply = await handleRoomRequest(store, { entitlements: true, accessToken: 'good:abc:Cory' }, () => T0, auth);
+    expect(reply.body).toEqual({ ok: true, entitlements: ['tiles_onyx'] });
+  });
+
+  it('asks a guest to sign in, and owns nothing on a server without a store', async () => {
+    const s = server();
+    expect((await s.call({ entitlements: true, playerId: 'p-guest' })).status).toBe(401);
+    const bare = await handleRoomRequest(
+      createMemoryStore(),
+      { entitlements: true, accessToken: 'good:abc:Cory' },
+      () => T0,
+      { verify: async () => ({ id: 'abc' }) },
+    );
+    expect(bare.body).toEqual({ ok: true, entitlements: [] });
+  });
+});
