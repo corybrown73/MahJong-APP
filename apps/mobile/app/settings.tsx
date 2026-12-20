@@ -92,12 +92,6 @@ export default function SettingsScreen() {
       <Card>
         <Term>Sound and touch</Term>
         <Toggle
-          label="Sound"
-          description="Off by default. Calls are announced visually first."
-          value={settings.sound}
-          onChange={(value) => settings.set('sound', value)}
-        />
-        <Toggle
           label="Haptics"
           description="A light tap on select, a firmer one on a call."
           value={settings.haptics}

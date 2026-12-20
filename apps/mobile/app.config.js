@@ -1,7 +1,29 @@
-// Dynamic layer over app.json. One thing changes between builds: where the web
-// build is served. At a domain root it needs no base path; on GitHub Pages it
-// lives under /<repo-name>. Set EXPO_BASE_URL for that build only.
+// Dynamic layer over app.json.
+//
+// Where the web build is served: at a domain root it needs no base path; on
+// GitHub Pages it lives under /<repo-name>. Set EXPO_BASE_URL for that build.
+//
+// A store build must not ship half-switched-on: without the Supabase address
+// and key, online tables and sign-in show "not set up in this build" — exactly
+// the placeholder text App Review rejects (2.1). Store them as EAS environment
+// variables for the production environment:
+//   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co --visibility plaintext
+//   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --visibility plaintext
 module.exports = ({ config }) => {
+  if (process.env.EAS_BUILD_PROFILE === 'production') {
+    const missing = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY'].filter(
+      (name) => !process.env[name],
+    );
+    if (missing.length > 0) {
+      throw new Error(
+        `Production build stopped: ${missing.join(' and ')} not set. ` +
+          'Online play and sign-in would ship switched off. See apps/mobile/app.config.js.',
+      );
+    }
+    if (process.env.EXPO_PUBLIC_DEV_AUTH === '1') {
+      throw new Error('Production build stopped: EXPO_PUBLIC_DEV_AUTH turns on pretend sign-in.');
+    }
+  }
   const baseUrl = process.env.EXPO_BASE_URL?.replace(/\/+$/, '') || undefined;
   return {
     ...config,

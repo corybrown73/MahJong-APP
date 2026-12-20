@@ -10,6 +10,7 @@ import { useGame } from '../store/game';
 import { useSettings } from '../store/settings';
 import { useStats } from '../store/stats';
 import { useAccount } from '../store/account';
+import { useRoom } from '../store/room';
 import { shareApp } from '../lib/invite';
 
 /** A fanned hand under the name — the tiles are the brand. */
@@ -27,11 +28,15 @@ export default function Home() {
   const ruleset = useSettings((s) => s.ruleset);
   const stats = useStats();
   const account = useAccount((s) => s.account);
+  const savedTable = useRoom((s) => s.savedTable);
+  const atTable = useRoom((s) => s.transport !== null);
+  const checkSavedTable = useRoom((s) => s.checkSavedTable);
   const [shared, setShared] = useState<string | null>(null);
 
   useEffect(() => {
     void checkSaved();
-  }, [checkSaved]);
+    void checkSavedTable();
+  }, [checkSaved, checkSavedTable]);
 
   return (
     <Screen>
@@ -61,6 +66,21 @@ export default function Home() {
           );
         })}
       </View>
+
+      {savedTable ? (
+        <Card>
+          <Term>Your table is waiting</Term>
+          <Body>Table {savedTable} — your chair and your tiles are held for you.</Body>
+          <Button
+            label="Back to the table"
+            onPress={async () => {
+              const ok = atTable || (await useRoom.getState().resumeOnline());
+              router.push(ok ? '/lobby' : '/play');
+            }}
+            style={{ marginTop: space.sm }}
+          />
+        </Card>
+      ) : null}
 
       {hasSavedGame ? (
         <Card>

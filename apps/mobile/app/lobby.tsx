@@ -15,6 +15,7 @@ import { ChairPicker } from '../components/ChairPicker';
 import { Body, Button, Card, Choice, Muted, Screen, Term, Title, usePalette } from '../components/ui';
 import { inviteLink, shareInvite } from '../lib/invite';
 import { fontSize, onBrass, radius, space, type } from '../theme/tokens';
+import { useRejoin } from '../components/useRejoin';
 import { useRoom } from '../store/room';
 
 const AI_CHOICES: { id: Difficulty; label: string; blurb: string }[] = [
@@ -31,6 +32,7 @@ export default function LobbyScreen() {
   const view = room.view;
   const { width } = useWindowDimensions();
   const [chosen, setChosen] = useState<SeatId | null>(null);
+  useRejoin();
 
   // The host starts the hand; everyone else is carried into it.
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function LobbyScreen() {
     return (
       <Screen>
         <Button label="‹ Back" tone="ghost" onPress={() => router.replace('/play')} />
-        <Title>Opening the table…</Title>
+        <Title>{room.savedTable ? 'Back to your table…' : 'Opening the table…'}</Title>
         <Muted>Connecting.</Muted>
       </Screen>
     );
@@ -215,7 +217,7 @@ export default function LobbyScreen() {
           {isPublic
             ? 'Open tables play the standard rules, so everyone knows what to expect.'
             : youAreHost
-              ? 'Yours, because you opened the table. Change them in House Rules before you deal.'
+              ? 'Yours, because you opened the table. They are set in House Rules before a table is opened.'
               : "The host's rules bind the whole table."}
         </Muted>
       </Card>

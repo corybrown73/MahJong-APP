@@ -10,6 +10,7 @@
  * table moving. No cron, no idle room server.
  */
 
+import { AppState, type NativeEventSubscription } from 'react-native';
 import type { RoomCommand, RoomView } from '@bahay/room';
 import type { RoomTransport, TransportStatus } from './transport';
 import { ROOM_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
@@ -98,8 +99,18 @@ export class SupabaseTransport implements RoomTransport {
     private readonly options: { code: string; playerId: string; name: string; asAccount?: boolean },
   ) {
     this.asAccount = options.asAccount ?? isSignedIn();
+    // A phone app's timers stop in the background. Coming back, look at the
+    // table at once instead of waiting out a backed-off timer.
+    this.appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        this.backoff = POLL_MS;
+        this.schedule(0);
+      }
+    });
     void this.poll();
   }
+
+  private appState: NativeEventSubscription | null = null;
 
   private async post(body: Record<string, unknown>): Promise<Envelope> {
     return postRoom<{ ok: true; view: RoomView }>(body, this.asAccount);
@@ -174,6 +185,8 @@ export class SupabaseTransport implements RoomTransport {
 
   dispose(): void {
     this.disposed = true;
+    this.appState?.remove();
+    this.appState = null;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.listeners.clear();

@@ -86,9 +86,10 @@ with no sideways scrolling.
   `assets/brand/render.cjs`), then paint tiles from the atlas. An atlas also
   lets an artist paint truly realistic premium sets (marble, gold leaf, glass)
   that colour swaps can't produce.
-- **iPad.** The app is locked to portrait, and on iPad that may no longer be
-  allowed. Apple is moving iPad apps to resizable windows, so if App Review
-  or Xcode objects, allow landscape on iPad; the table already centres itself.
+- **iPad.** Portrait is locked on iPhone only. On iPad the app runs in every
+  orientation and in Split View (Expo's default with `supportsTablet`), and
+  both were checked: the landscape table centres itself, and a narrow Split
+  View window folds the rack into two rows. Confirm on a real iPad.
 - **Text size.** Mahjong players skew older. Menus should follow the
   system's Dynamic Type setting. The tiles and table can stay fixed, since
   they have their own *Tile size* setting.

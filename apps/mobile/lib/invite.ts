@@ -24,7 +24,8 @@ function webBase(): string {
 /** Share the game itself, for anyone to try. */
 export async function shareApp(): Promise<'shared' | 'copied' | 'failed'> {
   const url = `${webBase()}/`;
-  const message = `Come play mahjong with me — Mahj with Friends: ${url}`;
+  const text = 'Come play mahjong with me — Mahj with Friends:';
+  const message = `${text} ${url}`;
   try {
     if (Platform.OS === 'web') {
       const nav = typeof navigator !== 'undefined' ? navigator : undefined;
@@ -38,8 +39,9 @@ export async function shareApp(): Promise<'shared' | 'copied' | 'failed'> {
       }
       return 'failed';
     }
-    await Share.share({ message });
-    return 'shared';
+    // Cancelling the share sheet is not sharing.
+    const result = await Share.share(Platform.OS === 'ios' ? { message: text, url } : { message });
+    return result.action === Share.sharedAction ? 'shared' : 'failed';
   } catch {
     return 'failed';
   }
@@ -55,7 +57,8 @@ export function inviteLink(code: string): string {
  */
 export async function shareInvite(code: string): Promise<'shared' | 'copied' | 'failed'> {
   const url = inviteLink(code);
-  const message = `Pull up a chair — come play mahjong with me. Table ${code}: ${url}`;
+  const text = `Pull up a chair — come play mahjong with me. Table ${code}:`;
+  const message = `${text} ${url}`;
   try {
     if (Platform.OS === 'web') {
       const nav = typeof navigator !== 'undefined' ? navigator : undefined;
@@ -69,8 +72,9 @@ export async function shareInvite(code: string): Promise<'shared' | 'copied' | '
       }
       return 'failed';
     }
-    await Share.share({ message });
-    return 'shared';
+    // Cancelling the share sheet is not sharing.
+    const result = await Share.share(Platform.OS === 'ios' ? { message: text, url } : { message });
+    return result.action === Share.sharedAction ? 'shared' : 'failed';
   } catch {
     return 'failed';
   }

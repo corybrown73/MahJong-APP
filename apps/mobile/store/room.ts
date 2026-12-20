@@ -14,6 +14,7 @@ import { legalActions, publicView, reduce } from '@bahay/engine';
 import type { RoomCommand, RoomSettings, RoomView } from '@bahay/room';
 import type { Difficulty } from '@bahay/ai';
 import { getIdentity } from '../lib/identity';
+import { loadJson, removeKey, saveJson } from '../lib/storage';
 import { LocalTransport, type RoomTransport, type TransportStatus } from '../lib/transport';
 import {
   createOnlineRoom,
@@ -27,6 +28,8 @@ import { useStats } from './stats';
 import type { Banner } from './game';
 
 /** The house book's words for a call, used on the announcement banner. */
+const SAVED_TABLE_KEY = 'bahay.onlineTable.v1';
+
 const CALL_HEADLINES: Record<CallType, string> = {
   chow: 'CHOW',
   pung: 'PONG',
@@ -44,6 +47,12 @@ type RoomStore = {
   showHint: boolean;
   starting: boolean;
   joinError: string | null;
+  /**
+   * The online table this device last sat down at, kept across restarts so a
+   * refresh, a crash or iOS closing the app in the background never strands
+   * anyone outside their own game.
+   */
+  savedTable: string | null;
 
   hostLocal: (ruleset?: Ruleset) => Promise<void>;
   hostOnline: (ruleset: Ruleset) => Promise<string | null>;
@@ -52,7 +61,12 @@ type RoomStore = {
   quickPlay: () => Promise<string | null>;
   /** Host only: how the table runs — call time, turn clock, pace, auto-deal. */
   setTableSettings: (settings: Partial<RoomSettings>) => void;
+  /** Get up from the table: tells the server, so the chair is freed. */
   leave: () => void;
+  /** Load the remembered table, for the home screen. */
+  checkSavedTable: () => Promise<void>;
+  /** Back to the remembered online table, if there is one. */
+  resumeOnline: () => Promise<boolean>;
 
   fillSeat: (seat: SeatId, difficulty: Difficulty) => void;
   openSeat: (seat: SeatId) => void;
@@ -184,6 +198,32 @@ export const useRoom = create<RoomStore>((set, get) => {
     }, AUTO_WIN_MS * speedMultiplier[speed]);
   }
 
+  /** Stop listening to the current table without telling anyone. */
+  function detach(): void {
+    if (discardTimer) clearTimeout(discardTimer);
+    discardTimer = null;
+    unsubscribe?.();
+    unsubscribe = null;
+    get().transport?.dispose();
+    set({
+      transport: null,
+      view: null,
+      banner: null,
+      selectedTileId: null,
+      pendingDiscard: null,
+    });
+  }
+
+  function remember(code: string): void {
+    set({ savedTable: code });
+    void saveJson(SAVED_TABLE_KEY, { code });
+  }
+
+  function forget(): void {
+    set({ savedTable: null });
+    void removeKey(SAVED_TABLE_KEY);
+  }
+
   async function command(partial: Omit<RoomCommand, 'at' | 'playerId'>): Promise<void> {
     const transport = get().transport;
     if (!transport) return;
@@ -205,6 +245,7 @@ export const useRoom = create<RoomStore>((set, get) => {
     showHint: false,
     starting: false,
     joinError: null,
+    savedTable: null,
 
     hostLocal: async (ruleset) => {
       get().leave();
@@ -246,6 +287,7 @@ export const useRoom = create<RoomStore>((set, get) => {
           name: identity.name,
         }),
       );
+      remember(created.code);
       set({ joinError: null });
       return created.code;
     },
@@ -266,6 +308,7 @@ export const useRoom = create<RoomStore>((set, get) => {
       recordedHand = null;
       lastEventAt = 0;
       attach(new SupabaseTransport({ code: found.code, playerId: identity.playerId, name: identity.name }));
+      remember(found.code);
       set({ joinError: null });
       return found.code;
     },
@@ -277,6 +320,10 @@ export const useRoom = create<RoomStore>((set, get) => {
         set({ joinError: 'Online play is not configured in this build.' });
         return false;
       }
+      // Already sitting there (an invite link tapped twice): stay put, rather
+      // than getting up and maybe landing in a different chair.
+      const wanted = code.trim().toUpperCase();
+      if (get().transport?.kind === 'supabase' && get().view?.code === wanted) return true;
       get().leave();
       const identity = await getIdentity();
       rackOrder = [];
@@ -295,27 +342,44 @@ export const useRoom = create<RoomStore>((set, get) => {
         at: Date.now(),
       });
       const status = get().status;
-      if (status.error) {
-        set({ joinError: status.error });
+      if (status.error || status.connection === 'offline') {
+        // Stop polling a table we could not sit at.
+        detach();
+        set({ joinError: status.error ?? 'Could not reach the table — check your connection.' });
         return false;
       }
+      remember(code.trim().toUpperCase());
       set({ joinError: null });
       return true;
     },
 
     leave: () => {
-      if (discardTimer) clearTimeout(discardTimer);
-      discardTimer = null;
-      unsubscribe?.();
-      unsubscribe = null;
-      get().transport?.dispose();
-      set({
-        transport: null,
-        view: null,
-        banner: null,
-        selectedTileId: null,
-        pendingDiscard: null,
-      });
+      const { transport, view } = get();
+      // Say goodbye, so the chair is freed (or, mid-hand among friends, held
+      // and covered) at once rather than after a long silence.
+      if (transport?.kind === 'supabase' && view?.yourSeat !== null && view?.yourSeat !== undefined) {
+        void getIdentity().then((identity) =>
+          transport.send({ type: 'LEAVE', playerId: identity.playerId, at: Date.now() } as RoomCommand),
+        );
+      }
+      if (transport?.kind === 'supabase') forget();
+      detach();
+    },
+
+    checkSavedTable: async () => {
+      const saved = await loadJson<{ code: string }>(SAVED_TABLE_KEY, { code: '' });
+      set({ savedTable: saved.code || null });
+    },
+
+    resumeOnline: async () => {
+      if (get().transport) return true;
+      const saved = await loadJson<{ code: string }>(SAVED_TABLE_KEY, { code: '' });
+      if (!saved.code) return false;
+      // JOIN from the seat you already hold is a reconnection: same chair,
+      // same tiles.
+      const joined = await get().joinOnline(saved.code);
+      if (!joined) forget();
+      return joined;
     },
 
     fillSeat: (seat, difficulty) => void command({ type: 'FILL_SEAT', seat, difficulty } as never),

@@ -53,7 +53,8 @@ export default function PlayScreen() {
 
   return (
     <Screen>
-      <BackLink onPress={() => router.back()} />
+      {/* Arriving from an invite link there is nothing behind this screen. */}
+      <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <Heading kicker="Mahj with Friends" title="Play online" />
 
       <Card>
@@ -62,6 +63,10 @@ export default function PlayScreen() {
           value={name}
           onChangeText={setName}
           onEndEditing={saveName}
+          // The browser never sends onEndEditing; a name typed there was only
+          // kept if a play button was pressed next.
+          onBlur={saveName}
+          onSubmitEditing={saveName}
           placeholder="Pick a name"
           placeholderTextColor="rgba(244,238,227,0.35)"
           maxLength={16}

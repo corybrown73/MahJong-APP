@@ -20,11 +20,13 @@ import { CLAIM_WINDOW_MS } from '@bahay/room';
 import { TableView } from '../components/TableView';
 import { Body, Button, Screen, Title } from '../components/ui';
 import { legalForView, useRoom } from '../store/room';
+import { useRejoin } from '../components/useRejoin';
 
 export default function OnlineTableScreen() {
   const room = useRoom();
   const view = room.view;
   const [claimProgress, setClaimProgress] = useState<number | null>(null);
+  useRejoin();
 
   useEffect(() => {
     if (!view?.claimDeadline) {
@@ -76,9 +78,11 @@ export default function OnlineTableScreen() {
   if (!view?.game) {
     return (
       <Screen scroll={false} style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <Title>Waiting for the table…</Title>
+        <Title>{room.transport ? 'Waiting for the table…' : 'Back to your table…'}</Title>
         <Body>
-          {room.status.connection === 'offline' ? 'Reconnecting.' : 'The hand has not started yet.'}
+          {!room.transport || room.status.connection === 'offline'
+            ? 'Reconnecting.'
+            : 'The hand has not started yet.'}
         </Body>
         <Button label="Back to the lobby" tone="ghost" onPress={() => router.replace('/lobby')} />
       </Screen>

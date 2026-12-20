@@ -77,8 +77,26 @@ export const SEAT_HOLD_MS = 90_000;
  * must never sit waiting forever on a phone in somebody's pocket.
  */
 export const IDLE_TIMEOUT_MS = 25_000;
-/** How long a silent host keeps the host's powers before they pass on. */
-export const HOST_HANDOVER_MS = 30_000;
+/**
+ * How long a silent host keeps the host's powers before they pass on. Long
+ * enough to switch to Messages and send the invite: a phone app's timers stop
+ * while it is in the background, so a host who is inviting people is silent.
+ */
+export const HOST_HANDOVER_MS = 120_000;
+/**
+ * Before the deal, a chair nobody has heard from in this long is given up —
+ * the friend who opened the link, then closed the app. Generous, for the same
+ * reason as the host's grace.
+ */
+export const LOBBY_IDLE_MS = 300_000;
+/**
+ * At an open table, strangers do not wait: a player silent this long mid-hand
+ * gives up the chair to the house, and the next person looking for a game
+ * takes it over.
+ */
+export const PUBLIC_DROP_MS = 60_000;
+/** How stale a player's last-seen time may get before a poll saves a fresh one. */
+export const HEARTBEAT_MS = 5_000;
 /** A beat before a player's own draw, so they see the tile arrive. */
 export const AUTO_DRAW_MS = 400;
 /** Keep the tail of the event log; clients only animate what just happened. */
@@ -258,18 +276,7 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
       if (seat === null) return fail(input, 'you are not seated');
       const occupant = room.seats[seat];
       if (occupant.kind !== 'human') return fail(input, 'seat is not yours');
-      if (room.status === 'lobby') {
-        room.seats[seat] = { kind: 'open' };
-      } else if (room.kind === 'public') {
-        // Strangers do not wait for each other: the house takes the chair now,
-        // and the next person to sit down takes it from the house.
-        room.seats[seat] = houseOccupant(room, seat);
-      } else {
-        // Mid-hand among friends: hold the seat and let the AI cover, so the
-        // table plays on and they can come back to their own tiles.
-        room.seats[seat] = { ...occupant, connected: false, lastSeenAt: at };
-      }
-      push(room, { type: 'LEFT', seat, name: occupant.name, at });
+      leaveSeat(room, seat, at);
       return finish(room, at);
     }
 
@@ -351,11 +358,22 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
 
     case 'TICK': {
       // The sender is demonstrably still here, whatever their last move was.
+      // That has to be written down, not just noticed: every request starts
+      // from the stored table, so a heartbeat that is never saved is lost and
+      // a player who is only watching looks gone. Saving at most every few
+      // seconds keeps that true without a write on every poll.
+      let heartbeat = false;
       if (command.playerId) {
         const seat = seatOf(room, command.playerId);
-        if (seat !== null) touch(room, seat, at);
+        if (seat !== null) {
+          const occupant = room.seats[seat];
+          heartbeat =
+            occupant.kind === 'human' && (!occupant.connected || at - occupant.lastSeenAt >= HEARTBEAT_MS);
+          touch(room, seat, at);
+        }
       }
-      return finish(room, at, tick(room, at));
+      const dropped = dropAbsent(room, at);
+      return finish(room, at, tick(room, at) || dropped || heartbeat);
     }
 
     default: {
@@ -363,6 +381,47 @@ export function applyCommand(input: Room, command: RoomCommand): CommandResult {
       return fail(input, `unknown command ${JSON.stringify(never)}`);
     }
   }
+}
+
+/** Someone gets up: what happens to their chair depends on the table. */
+function leaveSeat(room: Room, seat: SeatId, at: number): void {
+  const occupant = room.seats[seat];
+  if (occupant.kind !== 'human') return;
+  if (room.status === 'lobby') {
+    room.seats[seat] = { kind: 'open' };
+  } else if (room.kind === 'public') {
+    // Strangers do not wait for each other: the house takes the chair now,
+    // and the next person to sit down takes it from the house.
+    room.seats[seat] = houseOccupant(room, seat);
+  } else {
+    // Mid-hand among friends: hold the seat and let the AI cover, so the
+    // table plays on and they can come back to their own tiles.
+    room.seats[seat] = { ...occupant, connected: false, lastSeenAt: at };
+  }
+  push(room, { type: 'LEFT', seat, name: occupant.name, at });
+}
+
+/**
+ * Chairs are not held forever for people who have gone without saying so —
+ * closed the app, lost the link, wandered off. Mid-hand among friends the
+ * house covers and the chair waits (see isCoveredByHouse); everywhere else a
+ * long silence counts as leaving.
+ */
+function dropAbsent(room: Room, at: number): boolean {
+  let changed = false;
+  for (const seat of SEATS) {
+    const occupant = room.seats[seat];
+    if (occupant.kind !== 'human') continue;
+    const quiet = at - occupant.lastSeenAt;
+    const gone =
+      (room.status === 'lobby' && quiet > LOBBY_IDLE_MS) ||
+      (room.status === 'playing' && room.kind === 'public' && quiet > PUBLIC_DROP_MS);
+    if (gone) {
+      leaveSeat(room, seat, at);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /** Fill every empty chair with the house — each a different neighbour — and deal. */

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -60,3 +60,33 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+/**
+ * If a screen ever throws while drawing, show this instead of a blank or
+ * closed app: what happened in plain words, and a way back.
+ */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+      <Text style={{ color: colors.capiz, fontSize: 24, fontWeight: '700', textAlign: 'center' }}>
+        Something went wrong
+      </Text>
+      <Text style={{ color: colors.capiz, opacity: 0.8, fontSize: 16, textAlign: 'center' }}>
+        Your game is saved. Try again, or go back to the start.
+      </Text>
+      <Pressable accessibilityRole="button" onPress={retry} style={errorButton}>
+        <Text style={{ color: colors.night, fontWeight: '700', letterSpacing: 1 }}>TRY AGAIN</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.replace('/')}>
+        <Text style={{ color: colors.goldGlow, fontWeight: '600' }}>Back to the start</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const errorButton = {
+  backgroundColor: colors.gold,
+  borderRadius: 16,
+  paddingVertical: 14,
+  paddingHorizontal: 28,
+} as const;

@@ -67,7 +67,14 @@ export function Screen({
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.night }} edges={['top', 'bottom']}>
       <Backdrop />
       {scroll ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
+          // On iOS the keyboard would otherwise sit over the name, code and
+          // email fields further down a screen.
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+        >
           {body}
         </ScrollView>
       ) : (

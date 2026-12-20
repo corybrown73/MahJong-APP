@@ -9,11 +9,6 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0C0907",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0C0907"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mahjwithfriends.app",
@@ -45,7 +40,16 @@
     "plugins": [
       "expo-router",
       "expo-apple-authentication",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0C0907"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
