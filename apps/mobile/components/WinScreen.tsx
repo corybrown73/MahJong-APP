@@ -72,7 +72,7 @@ export function WinScreen({
     .filter((seat): seat is SeatId => seat !== null)
     .map((seat) => names[seat]);
   const subtitle = drawn
-    ? 'The wall ran out — nobody pays'
+    ? 'The wall ran out — no points this hand'
     : coWinners.length > 0
       ? `${winnerNames.join(' and ')} both win the hand`
       : winnerNames[0] === 'You'
@@ -143,8 +143,8 @@ export function WinScreen({
               {settlement.transfers.map((transfer) => (
                 <View key={`${transfer.from}-${transfer.to}`} style={styles.payRow}>
                   <Text style={styles.payLabel}>
-                    {transfer.from === 0 ? 'You pay' : `${names[transfer.from]} pays`}
-                    {coWinners.length > 0 ? ` ${names[transfer.to]}` : ''}
+                    {transfer.from === 0 ? 'From you' : `From ${names[transfer.from]}`}
+                    {coWinners.length > 0 ? ` to ${names[transfer.to]}` : ''}
                   </Text>
                   <Text style={styles.payValue}>−{transfer.amount.toFixed(2)}</Text>
                 </View>
@@ -192,7 +192,7 @@ export function WinScreen({
               {settlement.potWin ? (
                 <View style={styles.payRow}>
                   <Text style={[styles.payLabel, { color: colors.goldGlow }]}>
-                    {names[settlement.potWin.seat]} sweeps the jai alái pot
+                    {names[settlement.potWin.seat]} takes the jai alái bonus pool
                   </Text>
                   <Text style={[styles.payValue, { color: colors.goldGlow }]}>
                     +{settlement.potWin.amount.toFixed(2)}
@@ -204,7 +204,7 @@ export function WinScreen({
 
           {settlement.immediate.length > 0 ? (
             <View style={{ marginTop: space.lg, gap: 4 }}>
-              <Text style={styles.sectionLabel}>PAID DURING THE HAND</Text>
+              <Text style={styles.sectionLabel}>SCORED DURING THE HAND</Text>
               {settlement.immediate.map((payout, index) => (
                 <View key={`${payout.ambition}-${index}`} style={styles.payRow}>
                   <Text style={styles.payLabel}>

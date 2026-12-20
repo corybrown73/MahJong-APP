@@ -328,7 +328,7 @@ export function TableView(props: TableViewProps) {
           </Term>
           <Text style={[styles.headerSub, { color: palette.capiz }]}>
             {view.dealerSeat === yourSeat ? 'You deal' : `${names[view.dealerSeat]} deals`}
-            {view.ruleset.jaiAlai.enabled ? ` · pot ${view.pot.toFixed(2)}` : ''}
+            {view.ruleset.jaiAlai.enabled ? ` · bonus pool ${view.pot.toFixed(2)}` : ''}
           </Text>
         </View>
         <Text style={[styles.chips, { color: palette.goldGlow }]}>

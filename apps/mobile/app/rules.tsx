@@ -34,7 +34,7 @@ const FLAGS: {
   {
     key: 'doublesOnDoubleRoll',
     label: 'Doubles on a double roll',
-    description: 'If the wall-breaking roll is doubles, every payout this hand is doubled.',
+    description: 'If the wall-breaking roll is doubles, every score this hand is doubled.',
   },
   {
     key: 'robbingTheKang',
@@ -48,13 +48,13 @@ const FLAGS: {
   },
   {
     key: 'multipleWinnersOnDiscard',
-    label: 'Pay every winner',
-    description: 'When two players call mahjongg on the same tile, pay both instead of the nearer one.',
+    label: 'Score every winner',
+    description: 'When two players call mahjongg on the same tile, both score instead of only the nearer one.',
   },
   {
     key: 'sieteParesRequiresConcealed',
     label: '7 Pairs must be concealed',
-    description: 'Some tables only pay seven pairs if nothing was exposed.',
+    description: 'Some tables only count seven pairs if nothing was exposed.',
   },
   {
     key: 'drawEndsDealership',
@@ -64,7 +64,7 @@ const FLAGS: {
   {
     key: 'bisaklatStacksAmbitions',
     label: 'Dealt win stacks big hands',
-    description: 'A dealt winning hand that also carries a shape ambition pays it on top.',
+    description: 'A dealt winning hand that also carries a shape ambition scores it on top.',
   },
 ];
 
@@ -146,21 +146,21 @@ export default function RulesScreen() {
       </Card>
 
       <Card>
-        <Term>The pot game</Term>
+        <Term>The marker race</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          Everyone antes into a pot. A win earns a marker, a self-draw or a
-          dealt win earns two, and a big hand earns one more. First to the
-          target sweeps the pot.
+          Jai alái: everyone puts points into a bonus pool. A win earns a
+          marker, a self-draw or a dealt win earns two, and a big hand earns
+          one more. First to the target takes the bonus pool.
         </Muted>
         <Toggle
-          label="Play the pot game"
+          label="Play the marker race"
           value={ruleset.jaiAlai.enabled}
           onChange={(next) => updateJaiAlai({ enabled: next })}
         />
         {ruleset.jaiAlai.enabled ? (
           <View style={{ gap: space.sm }}>
             <Choice
-              label="Ante"
+              label="Each player's share of the pool"
               value={ruleset.jaiAlai.ante}
               options={[0.25, 0.5, 1].map((n) => ({ value: n, label: n.toFixed(2) }))}
               onChange={(n) => updateJaiAlai({ ante: n })}
@@ -232,7 +232,7 @@ export default function RulesScreen() {
       <Card>
         <Term>Flower bonus threshold</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          How many flowers pay the collector bonus. Some tables switch it off.
+          How many flowers earn the collector bonus. Some tables switch it off.
           No flowers — being dealt none — is separate, below.
         </Muted>
         <Choice
@@ -251,7 +251,7 @@ export default function RulesScreen() {
       <Card>
         <Term>Self-draw multiplier</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          What a self-drawn win — or Rob the Kong — multiplies the whole payout by.
+          What a self-drawn win — or Rob the Kong — multiplies the whole score by.
         </Muted>
         <Choice
           label=""
@@ -264,7 +264,7 @@ export default function RulesScreen() {
       <Card>
         <Term>Before the 5th</Term>
         <Muted style={{ fontSize: fontSize.small }}>
-          Win inside this many discards and the hand pays extra.
+          Win inside this many discards and the hand scores extra.
         </Muted>
         <Choice
           label=""
@@ -286,7 +286,7 @@ export default function RulesScreen() {
 
       <Term>Ambition values</Term>
       <Muted style={{ fontSize: fontSize.small }}>
-        Set anything to zero to stop paying it at your table.
+        Set anything to zero to stop scoring it at your table.
       </Muted>
 
       {AMBITIONS.filter((a) => a.kind !== 'multiplier').map((ambition) => (

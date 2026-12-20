@@ -217,7 +217,7 @@ export function decide(
   // Kang declarations are worth taking: they pay immediately.
   const kang = options.find((a) => a.type === 'SECRET_KANG' || a.type === 'SAGASA');
   if (kang && rng.next() < 0.8) {
-    return { action: kang, thinkMs, reason: 'Kang pays right now' };
+    return { action: kang, thinkMs, reason: 'Kang scores right now' };
   }
 
   if (personality.foldsWhenHopeless && handIsHopeless(view)) {

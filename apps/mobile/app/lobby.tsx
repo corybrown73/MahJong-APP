@@ -217,7 +217,7 @@ export default function LobbyScreen() {
         <Muted style={{ fontSize: fontSize.small }}>
           {view.ruleset.label} · joker {view.ruleset.jokerEnabled ? 'on' : 'off'} · chow{' '}
           {view.ruleset.chowFromAnyPlayer ? 'from anyone' : 'from the left'}
-          {view.ruleset.jaiAlai.enabled ? ` · pot game to ${view.ruleset.jaiAlai.markersToWin}` : ''}
+          {view.ruleset.jaiAlai.enabled ? ` · marker race to ${view.ruleset.jaiAlai.markersToWin}` : ''}
         </Muted>
         <Muted style={{ fontSize: fontSize.small }}>
           {isPublic

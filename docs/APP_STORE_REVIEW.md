@@ -161,12 +161,16 @@ domain: GitHub Pages answers `/join` with a 404 status, which some preview
 fetchers skip.
 
 ### Decisions — you
-- **Age rating.** "Chips" now say "score", but the win screen still
-  describes scoring as payments ("Ana pays 1.50", "sweeps the jai alái
-  pot"). Those are mahjong's own words, and the scores can't be bought or
-  cashed out. Answer Apple's age-rating questionnaire honestly about
-  simulated gambling, or I can reword to points language ("Ana gives 1.50")
-  before submitting.
+- ~~**Age rating wording.**~~ **Done (December 2026):** everything players
+  read is now points language:
+  - "From Ana −1.50" instead of "Ana pays".
+  - "Scored during the hand", and "no points this hand".
+  - The jai alái "pot game" is now **the marker race**, with a **bonus
+    pool** instead of a pot and an ante.
+
+  Scores can't be bought or cashed out, and nothing is for sale but looks.
+  Answer the questionnaire honestly; simulated gambling should be **None**.
+  The final call is yours when you fill it in.
 - **The name.** Do a trademark check on "…with Friends" (launch plan §10).
 
 ### Before many players (not needed for review)

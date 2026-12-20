@@ -104,8 +104,8 @@ export default function LearnScreen() {
       },
       {
         term: 'Five',
-        title: 'Big hands pay extra',
-        body: 'A Straight is 1–9 of one suit. 7 Pairs is seven pairs and a set. A self-drawn win doubles everything. Every kong pays the moment you declare it, win or lose. The win screen itemizes all of it, line by line.',
+        title: 'Big hands score extra',
+        body: 'A Straight is 1–9 of one suit. 7 Pairs is seven pairs and a set. A self-drawn win doubles everything. Every kong scores the moment you declare it, win or lose. The win screen itemizes all of it, line by line.',
       },
       {
         term: 'Six',

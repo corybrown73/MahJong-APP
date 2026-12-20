@@ -328,7 +328,9 @@ at a few hundred monthly players who buy.
 - [ ] App Privacy answers: name, email, user id, gameplay data, purchases.
       **No tracking** (that's why we skip the Facebook SDK).
 - [ ] Age rating questionnaire: answer honestly. With no purchasable
-      currency and no chat, it should land low (the scoreboard already says "score", not "chips").
+      currency and no chat, it should land low. All scoring is in points
+      language ("score", "From Ana −1.50", "bonus pool"), with no chips, pay
+      or pot.
 - [ ] Screenshots: **6.9" iPhone** (1320×2868) is required, and **13" iPad**
       (2064×2752) too if we keep iPad support. I can generate drafts from the
       app at those sizes; the final set should come from the native build.

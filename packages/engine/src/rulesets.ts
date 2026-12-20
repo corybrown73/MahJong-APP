@@ -23,7 +23,7 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'bunot',
     label: 'Self-draw',
-    description: 'You drew the winning tile yourself. Doubles the whole payout.',
+    description: 'You drew the winning tile yourself. Doubles the whole score.',
     kind: 'multiplier',
     defaultValue: 2,
     conflicts: [],
@@ -128,7 +128,7 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'openKang',
     label: 'Kong',
-    description: 'Kong claimed from a discard. Paid immediately by everyone.',
+    description: 'Kong claimed from a discard. Scores at once, from everyone.',
     kind: 'immediate',
     defaultValue: 0.25,
     conflicts: [],
@@ -136,7 +136,7 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'secretKang',
     label: 'Secret kong',
-    description: 'A concealed four-of-a-kind. Paid immediately by everyone.',
+    description: 'A concealed four-of-a-kind. Scores at once, from everyone.',
     kind: 'immediate',
     defaultValue: 0.5,
     conflicts: [],
@@ -152,7 +152,7 @@ export const AMBITIONS: AmbitionDef[] = [
   {
     id: 'noFlowers',
     label: 'No flowers',
-    description: 'Dealt zero flowers. Pays again if you win having still drawn none.',
+    description: 'Dealt zero flowers. Scores again if you win having still drawn none.',
     kind: 'immediate',
     defaultValue: 0.25,
     conflicts: [],
