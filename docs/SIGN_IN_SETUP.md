@@ -135,8 +135,6 @@ Every sign-in button then signs in a test account instantly. Never set
   with Apple ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
   It needs the Apple key from step 4 stored as an edge-function secret, so
   it comes after that key exists.
-- **Report and block** at tables (App Store guideline 1.2). Player names are
-  already filtered on the server.
 - **Official Google and Facebook button artwork.** Both brands have logo
   rules. The current buttons use plain lettering.
 - Tile sets owned per account (comes with purchases).

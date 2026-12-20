@@ -128,6 +128,17 @@ sign-in. The server checks each sign-in token and seats the player by their
 account. Turning the providers on is a few console steps:
 [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md).
 
+### Safety
+
+Tap a player at an online table, or their chair in the lobby, to **block**
+or **report** them.
+- Blocking hides their name from you, and open tables never seat you
+  together again. Unblock in Settings → Blocked players.
+- Reports are kept in `bahay_reports` for review. A name reported by 3
+  different players is hidden at once, everywhere.
+- Help & safety (Settings) explains all this and gives the contact address
+  from `EXPO_PUBLIC_SUPPORT_EMAIL`.
+
 ## What the player is promised
 
 - **Legibility over speed.** Every call is announced, animated, and held.

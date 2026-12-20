@@ -11,7 +11,7 @@
 import { create } from 'zustand';
 import type { Action, CallType, Ruleset, SeatId } from '@bahay/engine';
 import { legalActions, publicView, reduce } from '@bahay/engine';
-import type { RoomCommand, RoomSettings, RoomView } from '@bahay/room';
+import type { ReportReason, RoomCommand, RoomSettings, RoomView } from '@bahay/room';
 import type { Difficulty } from '@bahay/ai';
 import { getIdentity } from '../lib/identity';
 import { loadJson, removeKey, saveJson } from '../lib/storage';
@@ -67,6 +67,10 @@ type RoomStore = {
   checkSavedTable: () => Promise<void>;
   /** Back to the remembered online table, if there is one. */
   resumeOnline: () => Promise<boolean>;
+  /** Block whoever sits in `seat` at this online table. Resolves to an error, or null. */
+  blockSeat: (seat: SeatId) => Promise<string | null>;
+  /** Report whoever sits in `seat` at this online table. Resolves to an error, or null. */
+  reportSeat: (seat: SeatId, reason: ReportReason, details?: string) => Promise<string | null>;
 
   fillSeat: (seat: SeatId, difficulty: Difficulty) => void;
   openSeat: (seat: SeatId) => void;
@@ -364,6 +368,20 @@ export const useRoom = create<RoomStore>((set, get) => {
       }
       if (transport?.kind === 'supabase') forget();
       detach();
+    },
+
+    blockSeat: async (seat) => {
+      const transport = get().transport;
+      if (!(transport instanceof SupabaseTransport)) return 'Only players at online tables can be blocked.';
+      const result = await transport.safety({ block: { seat } });
+      return 'error' in result ? result.error : null;
+    },
+
+    reportSeat: async (seat, reason, details) => {
+      const transport = get().transport;
+      if (!(transport instanceof SupabaseTransport)) return 'Only players at online tables can be reported.';
+      const result = await transport.safety({ report: { seat, reason, details } });
+      return 'error' in result ? result.error : null;
     },
 
     checkSavedTable: async () => {

@@ -116,6 +116,32 @@ export class SupabaseTransport implements RoomTransport {
     return postRoom<{ ok: true; view: RoomView }>(body, this.asAccount);
   }
 
+  /**
+   * Block or report whoever sits in `seat` here — as the same person who sat
+   * down at this table, signed in or not.
+   */
+  async safety(
+    body: { block: { seat: number } } | { report: { seat: number; reason: string; details?: string } },
+  ): Promise<{ ok: true } | { error: string }> {
+    const code = this.options.code;
+    const request =
+      'block' in body
+        ? { block: { code, seat: body.block.seat } }
+        : { report: { code, ...body.report } };
+    try {
+      const payload = await postRoom<{ ok: true }>(
+        { ...request, playerId: this.options.playerId },
+        this.asAccount,
+      );
+      if (!payload.ok) return { error: errorOf(payload, 'that did not go through') };
+      // A block changes what this table shows; look again now.
+      this.schedule(0);
+      return { ok: true };
+    } catch {
+      return { error: 'could not reach the server' };
+    }
+  }
+
   private emit(): void {
     if (!this.view) return;
     for (const listener of this.listeners) listener(this.view, this.status);
@@ -255,6 +281,29 @@ export async function deleteAccountOnServer(): Promise<{ ok: true } | { error: s
   try {
     const payload = await postRoom<{ ok: true; deleted?: true }>({ deleteAccount: true }, true);
     return payload.ok ? { ok: true } : { error: errorOf(payload, 'could not delete the account') };
+  } catch {
+    return { error: 'could not reach the server' };
+  }
+}
+
+export type BlockedPlayer = { ref: string; name: string; since: number };
+
+/** The players you have blocked — names only, and each block's own id. */
+export async function fetchBlocks(playerId: string): Promise<BlockedPlayer[] | { error: string }> {
+  if (!onlinePlayAvailable()) return [];
+  try {
+    const payload = await postRoom<{ ok: true; blocks?: BlockedPlayer[] }>({ blocks: true, playerId });
+    if (!payload.ok || !payload.blocks) return { error: errorOf(payload, 'could not load your blocked players') };
+    return payload.blocks;
+  } catch {
+    return { error: 'could not reach the server' };
+  }
+}
+
+export async function unblockPlayer(playerId: string, ref: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    const payload = await postRoom<{ ok: true }>({ unblock: { ref }, playerId });
+    return payload.ok ? { ok: true } : { error: errorOf(payload, 'could not unblock') };
   } catch {
     return { error: 'could not reach the server' };
   }

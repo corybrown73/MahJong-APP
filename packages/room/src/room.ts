@@ -787,13 +787,29 @@ export function tick(room: Room, at: number): boolean {
  * What this player is allowed to see. Concealed hands and the wall order never
  * leave the server; the client gets its own tiles and everyone else's counts.
  */
+/** What a blocked player is called, to the person who blocked them. */
+export const BLOCKED_NAME = 'Blocked player';
+
+/** Seats whose occupant `playerId` has blocked. */
+function blockedSeats(room: Room, playerId: PlayerId): Set<SeatId> {
+  const blocked = new Set((room.blocks ?? []).filter(([by]) => by === playerId).map(([, who]) => who));
+  return new Set(
+    SEATS.filter((seat) => {
+      const occupant = room.seats[seat];
+      return occupant.kind === 'human' && blocked.has(occupant.playerId);
+    }),
+  );
+}
+
 export function roomView(room: Room, playerId: PlayerId): RoomView {
   const yourSeat = seatOf(room, playerId);
+  const hidden = blockedSeats(room, playerId);
   const seats: SeatView[] = SEATS.map((seat) => {
     const occupant = room.seats[seat];
     return {
       seat,
-      name: occupantName(occupant),
+      name: hidden.has(seat) ? BLOCKED_NAME : occupantName(occupant),
+      blocked: hidden.has(seat),
       kind: occupant.kind,
       connected: occupant.kind === 'human' ? occupant.connected : occupant.kind === 'ai',
       isHost: occupant.kind === 'human' && occupant.playerId === room.hostId,
@@ -830,7 +846,15 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
       settlement && room.lastAwards && room.lastAwards.handNumber === room.game?.handNumber
         ? Object.fromEntries(room.lastAwards.entries.map((entry) => [entry.seat, entry.points]))
         : null,
-    events: room.events,
+    // The event log names people too ("Ana sat down"): hide those as well.
+    events:
+      hidden.size === 0
+        ? room.events
+        : room.events.map((event) =>
+            'seat' in event && 'name' in event && hidden.has(event.seat as SeatId)
+              ? { ...event, name: BLOCKED_NAME }
+              : event,
+          ),
   };
 }
 

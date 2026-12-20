@@ -99,7 +99,13 @@ How this review was done:
    iPhone through TestFlight. Nothing has run on a physical phone yet. Set
    the two Supabase values as EAS environment variables first, as
    explained at the top of `apps/mobile/app.config.js`.
-3. **Privacy policy and support URL** (required fields in App Store Connect).
+3. **Privacy policy, support URL and a support email** (required fields in
+   App Store Connect). The email also goes in the app's Help & safety page:
+   set it as the EAS variable `EXPO_PUBLIC_SUPPORT_EMAIL`. Production builds
+   stop without it.
+   - Then **read new reports at least daily.** Apple expects a timely
+     response. They're in Supabase → Table Editor → `bahay_reports`; the
+     newest are at the top when sorted by `created_at`.
 4. **Sign-in providers** switched on in their consoles
    ([SIGN_IN_SETUP.md](SIGN_IN_SETUP.md)).
 
@@ -108,8 +114,19 @@ How this review was done:
    RevenueCat) or make the premium tile sets preview-only. Today every set
    is free with the note "free in preview", and unlocking paid content
    outside in-app purchase breaks guideline 3.1.1.
-6. **Report and block a player** at the table (guideline 1.2, because names
-   are user-generated). Names are already filtered on the server.
+6. ~~**Report and block a player**~~ **Done (December 2026):**
+   - **Block:** tap a player's seat at the table, or their chair in the
+     lobby. Their name is hidden from you, and the matchmaker never seats
+     you together at an open table, whichever of you blocked. Unblock in
+     Settings → Blocked players.
+   - **Report:** offensive name, cheating or abuse, or something else, with
+     optional details. Every report is kept. Once 3 different players
+     report a name, it's hidden at once everywhere, including the
+     leaderboard, and its owner plays on as "Player".
+   - **Help & safety** page with the conduct rules and the contact email.
+   - Player ids still never reach another player's phone, and player ids
+     are restricted to plain characters so none can alter a database query.
+   - Tested in a four-player browser run and covered by 12 server tests.
 7. **Revoke Apple's sign-in tokens** when an account is deleted (5.1.1(v)).
    This needs the Apple key from SIGN_IN_SETUP.md step 4.
 8. **Official Google and Facebook artwork** on the sign-in buttons.

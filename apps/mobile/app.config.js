@@ -9,15 +9,17 @@
 // variables for the production environment:
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https://<ref>.supabase.co --visibility plaintext
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <anon key> --visibility plaintext
+//   eas env:create --environment production --name EXPO_PUBLIC_SUPPORT_EMAIL --value <support address> --visibility plaintext
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE === 'production') {
-    const missing = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY'].filter(
+    // The support address is published on Help & safety (App Review 1.2).
+    const missing = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPPORT_EMAIL'].filter(
       (name) => !process.env[name],
     );
     if (missing.length > 0) {
       throw new Error(
         `Production build stopped: ${missing.join(' and ')} not set. ` +
-          'Online play and sign-in would ship switched off. See apps/mobile/app.config.js.',
+          'The store build would ship incomplete. See apps/mobile/app.config.js.',
       );
     }
     if (process.env.EXPO_PUBLIC_DEV_AUTH === '1') {

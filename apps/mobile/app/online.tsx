@@ -21,11 +21,13 @@ import { TableView } from '../components/TableView';
 import { Body, Button, Screen, Title } from '../components/ui';
 import { legalForView, useRoom } from '../store/room';
 import { useRejoin } from '../components/useRejoin';
+import { PlayerSheet } from '../components/PlayerSheet';
 
 export default function OnlineTableScreen() {
   const room = useRoom();
   const view = room.view;
   const [claimProgress, setClaimProgress] = useState<number | null>(null);
+  const [playerSeat, setPlayerSeat] = useState<SeatId | null>(null);
   useRejoin();
 
   useEffect(() => {
@@ -113,6 +115,7 @@ export default function OnlineTableScreen() {
             : null;
 
   return (
+    <>
     <TableView
       view={view.game}
       names={names}
@@ -145,10 +148,18 @@ export default function OnlineTableScreen() {
       onMoveTile={room.moveTile}
       onToggleHint={room.toggleHint}
       onNextHand={room.nextHand}
+      onPlayerTap={(target) => {
+        const occupant = view.seats[target];
+        if (occupant?.kind !== 'human' || occupant.isYou) return false;
+        setPlayerSeat(target);
+        return true;
+      }}
       onLeave={() => {
         room.leave();
         router.replace('/');
       }}
     />
+    <PlayerSheet seat={playerSeat === null ? null : view.seats[playerSeat]} onClose={() => setPlayerSeat(null)} />
+    </>
   );
 }

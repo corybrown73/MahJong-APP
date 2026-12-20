@@ -50,6 +50,8 @@ function listing(room: StoredState) {
 }
 
 const PLAYERS = 'bahay_players';
+const BLOCKS = 'bahay_blocks';
+const REPORTS = 'bahay_reports';
 const PUBLIC_STALE_MS = 5 * 60_000;
 
 const store = {
@@ -130,6 +132,78 @@ const store = {
 
   async forgetPlayer(playerId: string) {
     const { error } = await db.from(PLAYERS).delete().eq('player_id', playerId);
+    if (error) throw new Error(error.message);
+    const blocks = await db.from(BLOCKS).delete().or(`blocker.eq.${playerId},blocked.eq.${playerId}`);
+    if (blocks.error) throw new Error(blocks.error.message);
+    // Reports about other people stay, for safety, without saying who filed them.
+    const reports = await db.from(REPORTS).update({ reporter: 'deleted' }).eq('reporter', playerId);
+    if (reports.error) throw new Error(reports.error.message);
+  },
+
+  // ---- Safety (packages/room/src/moderation.ts) ---------------------------
+
+  async moderation(playerId: string) {
+    const [blocks, player] = await Promise.all([
+      db.from(BLOCKS).select('blocker, blocked').or(`blocker.eq.${playerId},blocked.eq.${playerId}`),
+      db.from(PLAYERS).select('name_hidden').eq('player_id', playerId).maybeSingle(),
+    ]);
+    if (blocks.error) throw new Error(blocks.error.message);
+    return {
+      pairs: (blocks.data ?? []).map((row) => [row.blocker, row.blocked] as [string, string]),
+      nameHidden: !!player.data?.name_hidden,
+    };
+  },
+
+  async block(blocker: string, blocked: string, name: string) {
+    const { error } = await db
+      .from(BLOCKS)
+      .upsert({ blocker, blocked, blocked_name: name }, { onConflict: 'blocker,blocked', ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  },
+
+  async unblock(blocker: string, ref: string) {
+    if (!/^\d+$/.test(ref)) return;
+    const { error } = await db.from(BLOCKS).delete().eq('id', Number(ref)).eq('blocker', blocker);
+    if (error) throw new Error(error.message);
+  },
+
+  /** Names and the block's own id only — never the blocked player's id. */
+  async blockList(blocker: string) {
+    const { data, error } = await db
+      .from(BLOCKS)
+      .select('id, blocked_name, created_at')
+      .eq('blocker', blocker)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((row) => ({
+      ref: String(row.id),
+      name: row.blocked_name,
+      since: Date.parse(row.created_at),
+    }));
+  },
+
+  async report(report: {
+    reporter: string;
+    reported: string;
+    reportedName: string;
+    reason: string;
+    details: string;
+    code: string;
+  }) {
+    const { data, error } = await db.rpc('bahay_report', {
+      p_reporter: report.reporter,
+      p_reported: report.reported,
+      p_reported_name: report.reportedName,
+      p_reason: report.reason,
+      p_details: report.details,
+      p_room_code: report.code,
+    });
+    if (error) throw new Error(error.message);
+    return Number(data ?? 0);
+  },
+
+  async hideName(playerId: string) {
+    const { error } = await db.rpc('bahay_hide_name', { p_player_id: playerId });
     if (error) throw new Error(error.message);
   },
 

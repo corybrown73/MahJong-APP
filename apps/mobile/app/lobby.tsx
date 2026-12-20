@@ -16,6 +16,7 @@ import { Body, Button, Card, Choice, Muted, Screen, Term, Title, usePalette } fr
 import { inviteLink, shareInvite } from '../lib/invite';
 import { fontSize, onBrass, radius, space, type } from '../theme/tokens';
 import { useRejoin } from '../components/useRejoin';
+import { PlayerSheet } from '../components/PlayerSheet';
 import { useRoom } from '../store/room';
 
 const AI_CHOICES: { id: Difficulty; label: string; blurb: string }[] = [
@@ -32,6 +33,7 @@ export default function LobbyScreen() {
   const view = room.view;
   const { width } = useWindowDimensions();
   const [chosen, setChosen] = useState<SeatId | null>(null);
+  const [playerSeat, setPlayerSeat] = useState<SeatId | null>(null);
   useRejoin();
 
   // The host starts the hand; everyone else is carried into it.
@@ -134,6 +136,10 @@ export default function LobbyScreen() {
               <Muted style={{ fontSize: fontSize.small }}>East deals the first hand.</Muted>
             ) : null}
           </View>
+
+          {focus.kind === 'human' && !focus.isYou && !isPractice ? (
+            <Button label="Block or report" tone="ghost" onPress={() => setPlayerSeat(focus.seat as SeatId)} />
+          ) : null}
 
           {canSit ? (
             <Button
@@ -240,6 +246,7 @@ export default function LobbyScreen() {
           {humans > 1 ? 'Waiting for the host to deal…' : 'Waiting for the host…'}
         </Muted>
       )}
+      <PlayerSheet seat={playerSeat === null ? null : view.seats[playerSeat]} onClose={() => setPlayerSeat(null)} />
     </Screen>
   );
 }

@@ -8,6 +8,16 @@
  */
 
 import { applyCommand, canJoinPublic, createRoom, generateRoomCode, humanCount, roomView } from './room.js';
+import {
+  cleanDetails,
+  HIDDEN_NAME,
+  HIDE_NAME_AFTER,
+  isReportReason,
+  type BlockedPlayer,
+  type Moderation,
+  type PlayerReport,
+  type ReportReason,
+} from './moderation.js';
 import { cleanName } from './names.js';
 import type { PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
 
@@ -37,6 +47,18 @@ export interface RoomStore {
   mergePlayer(from: PlayerId, to: PlayerId, name: string): Promise<void>;
   /** Remove everything kept about a player — for deleting an account. */
   forgetPlayer(playerId: PlayerId): Promise<void>;
+
+  // Safety: blocking and reporting (moderation.ts).
+  /** Who this player has blocked or been blocked by, and whether their name is hidden. */
+  moderation(playerId: PlayerId): Promise<Moderation>;
+  block(blocker: PlayerId, blocked: PlayerId, name: string): Promise<void>;
+  /** `ref` is the block's own id from blockList — never the other player's id. */
+  unblock(blocker: PlayerId, ref: string): Promise<void>;
+  blockList(blocker: PlayerId): Promise<BlockedPlayer[]>;
+  /** File a report; answers how many different people have reported this player for this reason. */
+  report(report: PlayerReport): Promise<number>;
+  /** Stop showing a player's chosen name anywhere: they play as "Player". */
+  hideName(playerId: PlayerId): Promise<void>;
 }
 
 /** A signed-in person, as the platform's auth service vouches for them. */
@@ -66,8 +88,16 @@ export function accountPlayerId(userId: string): PlayerId {
   return `${ACCOUNT_PREFIX}${userId}`;
 }
 
+/**
+ * Guest ids are random strings the app makes (`p-` and sixteen letters and
+ * digits). Hold anything else to the same plain alphabet: ids end up inside
+ * database filters, and a comma or a dot there could change what a query
+ * matches.
+ */
+const ID_CHARS = /^[A-Za-z0-9_-]+$/;
+
 function isGuestId(id: string): boolean {
-  return id.length > 0 && id.length <= MAX_ID_LENGTH && !id.startsWith(ACCOUNT_PREFIX);
+  return id.length > 0 && id.length <= MAX_ID_LENGTH && ID_CHARS.test(id) && !id.startsWith(ACCOUNT_PREFIX);
 }
 
 export type LeaderboardRow = { rank: number; name: string; points: number; wins: number };
@@ -96,6 +126,14 @@ export type RoomRequest = {
   guestId?: string;
   /** Signed in: delete the account and everything kept about it. */
   deleteAccount?: boolean;
+  /** Block whoever sits in `seat` at table `code`. */
+  block?: { code?: string; seat?: number };
+  /** Undo a block, by the `ref` that `blocks` listed. */
+  unblock?: { ref?: string };
+  /** List the players you have blocked. */
+  blocks?: boolean;
+  /** Report whoever sits in `seat` at table `code`. */
+  report?: { code?: string; seat?: number; reason?: string; details?: string };
 };
 
 export type RoomResponse = {
@@ -105,6 +143,10 @@ export type RoomResponse = {
     | { ok: true; leaderboard: Leaderboard }
     | { ok: true; claimed: true }
     | { ok: true; deleted: true }
+    | { ok: true; blocked: true; view: RoomView }
+    | { ok: true; unblocked: true }
+    | { ok: true; blocks: BlockedPlayer[] }
+    | { ok: true; reported: true }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -128,6 +170,7 @@ async function identify(
       return reply(503, { ok: false, error: 'could not check your sign-in, try again' });
     }
     if (!account) return reply(401, { ok: false, error: 'your sign-in has expired — sign in again' });
+    if (!ID_CHARS.test(account.id)) return reply(400, { ok: false, error: 'not a valid account' });
     return { playerId: accountPlayerId(account.id), account };
   }
   const playerId = (request.playerId ?? '').trim();
@@ -145,7 +188,21 @@ export async function handleRoomRequest(
   const identity = await identify(request, auth);
   if ('status' in identity) return identity;
   const { playerId, account } = identity;
-  const name = cleanName(request.name ?? account?.name);
+
+  // Sitting down is when blocks and a hidden name matter; one lookup covers both.
+  const sittingDown = !!request.create || !!request.quickPlay || request.command?.type === 'JOIN';
+  const standing = sittingDown ? await store.moderation(playerId) : null;
+  const name = standing?.nameHidden ? HIDDEN_NAME : cleanName(request.name ?? account?.name);
+
+  if (request.block) return blockSeat(store, playerId, request.block, now);
+  if (request.unblock) {
+    const ref = String(request.unblock.ref ?? '');
+    if (!ref) return reply(400, { ok: false, error: 'which block?' });
+    await store.unblock(playerId, ref);
+    return reply(200, { ok: true, unblocked: true });
+  }
+  if (request.blocks) return reply(200, { ok: true, blocks: await store.blockList(playerId) });
+  if (request.report) return reportSeat(store, playerId, request.report, now);
 
   if (request.claimGuest) {
     if (!account) return reply(401, { ok: false, error: 'sign in first' });
@@ -177,8 +234,13 @@ export async function handleRoomRequest(
     // A table still filling up first, the fullest first, so people end up
     // playing each other rather than four tables of one; then a game already
     // under way with a chair the house is keeping warm; then a new table.
+    // Never seat someone with a player either of them has blocked.
+    const avoid = new Set(
+      (standing?.pairs ?? []).flatMap(([by, who]) => [by, who]).filter((id) => id !== playerId),
+    );
     const candidates = (await store.findPublic(now()))
       .filter((stored) => canJoinPublic(stored.room, now()))
+      .filter((stored) => !stored.room.seats.some((seat) => seat.kind === 'human' && avoid.has(seat.playerId)))
       .sort(
         (a, b) =>
           Number(b.room.status === 'lobby') - Number(a.room.status === 'lobby') ||
@@ -189,6 +251,7 @@ export async function handleRoomRequest(
       const ticked = applyCommand(stored.room, { type: 'TICK', at, playerId });
       const joined = applyCommand(ticked.room, { type: 'JOIN', playerId, name, at });
       if (joined.error) continue;
+      noteBlocks(joined.room, standing?.pairs ?? []);
       if (await store.save(joined.room, stored.version)) {
         await recordAwards(store, stored.room, joined.room);
         return reply(200, { ok: true, code: joined.room.code, view: roomView(joined.room, playerId) });
@@ -216,11 +279,12 @@ export async function handleRoomRequest(
 
     if (request.command) {
       const command = { ...request.command, playerId, at } as RoomCommand;
-      if (command.type === 'JOIN') command.name = cleanName(command.name ?? name);
+      if (command.type === 'JOIN') command.name = standing?.nameHidden ? HIDDEN_NAME : cleanName(command.name ?? name);
       const result = applyCommand(room, command);
       room = result.room;
       error = result.error;
       changed = changed || result.changed;
+      if (command.type === 'JOIN' && !result.error) noteBlocks(room, standing?.pairs ?? []);
     }
 
     if (!changed) {
@@ -236,6 +300,108 @@ export async function handleRoomRequest(
   }
 
   return reply(409, { ok: false, error: 'the table is busy, try again' });
+}
+
+/** Keep the blocks between people now at this table, so views can hide names. */
+function noteBlocks(room: Room, pairs: [PlayerId, PlayerId][]): void {
+  const here = new Set(room.seats.flatMap((seat) => (seat.kind === 'human' ? [seat.playerId] : [])));
+  const known = new Set((room.blocks ?? []).map(([by, who]) => `${by}\u0000${who}`));
+  for (const [by, who] of pairs) {
+    if (!here.has(by) || !here.has(who) || known.has(`${by}\u0000${who}`)) continue;
+    room.blocks = [...(room.blocks ?? []), [by, who]];
+    known.add(`${by}\u0000${who}`);
+  }
+}
+
+/**
+ * Change a stored table outside the game's own commands, with the same
+ * read-change-write retry the game uses. `change` returns an error to stop.
+ */
+async function updateRoom(
+  store: RoomStore,
+  code: string,
+  at: number,
+  change: (room: Room) => string | undefined,
+): Promise<{ room: Room } | { error: string; status: number }> {
+  for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+    const stored = await store.load(code);
+    if (!stored) return { error: 'no table with that code', status: 404 };
+    const room: Room = structuredClone(stored.room);
+    const error = change(room);
+    if (error) return { error, status: 400 };
+    room.version += 1;
+    room.updatedAt = at;
+    if (await store.save(room, stored.version)) return { room };
+  }
+  return { error: 'the table is busy, try again', status: 409 };
+}
+
+/** The person in `seat` at table `code`, if it is someone other than you. */
+async function personAt(
+  store: RoomStore,
+  playerId: PlayerId,
+  target: { code?: string; seat?: number },
+): Promise<{ id: PlayerId; name: string; code: string } | { error: string; status: number }> {
+  const code = String(target.code ?? '').trim().toUpperCase();
+  const seat = Number(target.seat);
+  if (!code || !Number.isInteger(seat) || seat < 0 || seat > 3) return { error: 'which player?', status: 400 };
+  const stored = await store.load(code);
+  if (!stored) return { error: 'no table with that code', status: 404 };
+  const occupant = stored.room.seats[seat];
+  if (occupant.kind !== 'human') return { error: 'only people can be blocked or reported', status: 400 };
+  if (occupant.playerId === playerId) return { error: 'that is you', status: 400 };
+  return { id: occupant.playerId, name: occupant.name, code };
+}
+
+async function blockSeat(
+  store: RoomStore,
+  playerId: PlayerId,
+  target: { code?: string; seat?: number },
+  now: () => number,
+): Promise<RoomResponse> {
+  const person = await personAt(store, playerId, target);
+  if ('error' in person) return reply(person.status, { ok: false, error: person.error });
+  await store.block(playerId, person.id, person.name);
+  const updated = await updateRoom(store, person.code, now(), (room) => {
+    noteBlocks(room, [[playerId, person.id]]);
+    return undefined;
+  });
+  if ('error' in updated) return reply(updated.status, { ok: false, error: updated.error });
+  return reply(200, { ok: true, blocked: true, view: roomView(updated.room, playerId) });
+}
+
+async function reportSeat(
+  store: RoomStore,
+  playerId: PlayerId,
+  target: { code?: string; seat?: number; reason?: string; details?: string },
+  now: () => number,
+): Promise<RoomResponse> {
+  if (!isReportReason(target.reason)) return reply(400, { ok: false, error: 'why are you reporting them?' });
+  const reason: ReportReason = target.reason;
+  const person = await personAt(store, playerId, target);
+  if ('error' in person) return reply(person.status, { ok: false, error: person.error });
+  const at = now();
+  const reporters = await store.report({
+    reporter: playerId,
+    reported: person.id,
+    reportedName: person.name,
+    reason,
+    details: cleanDetails(target.details),
+    code: person.code,
+    at,
+  });
+  // Enough different people objecting to a name is enough: hide it now,
+  // everywhere, without waiting for anyone to read the reports.
+  if (reason === 'name' && reporters >= HIDE_NAME_AFTER) {
+    await store.hideName(person.id);
+    await updateRoom(store, person.code, at, (room) => {
+      room.seats = room.seats.map((seat) =>
+        seat.kind === 'human' && seat.playerId === person.id ? { ...seat, name: HIDDEN_NAME } : seat,
+      ) as Room['seats'];
+      return undefined;
+    });
+  }
+  return reply(200, { ok: true, reported: true });
 }
 
 async function openTable(
@@ -288,21 +454,63 @@ async function recordAwards(store: RoomStore, before: Room, after: Room): Promis
 export function createMemoryStore(): RoomStore & {
   rooms: Map<string, StoredRoom>;
   players: Map<string, { name: string; points: number; wins: number; hands: number }>;
+  blocks: { ref: string; blocker: PlayerId; blocked: PlayerId; name: string; since: number }[];
+  reports: PlayerReport[];
+  hiddenNames: Set<PlayerId>;
 } {
   const rooms = new Map<string, StoredRoom>();
   const players = new Map<string, { name: string; points: number; wins: number; hands: number }>();
+  const blocks: { ref: string; blocker: PlayerId; blocked: PlayerId; name: string; since: number }[] = [];
+  const reports: PlayerReport[] = [];
+  const hiddenNames = new Set<PlayerId>();
+  let nextRef = 1;
   const ranked = () =>
     [...players.entries()].sort((a, b) => b[1].points - a[1].points || a[1].name.localeCompare(b[1].name));
   return {
     rooms,
     players,
+    blocks,
+    reports,
+    hiddenNames,
+    async moderation(playerId) {
+      return {
+        pairs: blocks
+          .filter((b) => b.blocker === playerId || b.blocked === playerId)
+          .map((b) => [b.blocker, b.blocked] as [PlayerId, PlayerId]),
+        nameHidden: hiddenNames.has(playerId),
+      };
+    },
+    async block(blocker, blocked, name) {
+      if (blocks.some((b) => b.blocker === blocker && b.blocked === blocked)) return;
+      blocks.push({ ref: String(nextRef++), blocker, blocked, name, since: Date.now() });
+    },
+    async unblock(blocker, ref) {
+      const index = blocks.findIndex((b) => b.blocker === blocker && b.ref === ref);
+      if (index >= 0) blocks.splice(index, 1);
+    },
+    async blockList(blocker) {
+      return blocks.filter((b) => b.blocker === blocker).map(({ ref, name, since }) => ({ ref, name, since }));
+    },
+    async report(report) {
+      const same = (r: PlayerReport) =>
+        r.reporter === report.reporter && r.reported === report.reported && r.reason === report.reason;
+      if (!reports.some(same)) reports.push(report);
+      return new Set(
+        reports.filter((r) => r.reported === report.reported && r.reason === report.reason).map((r) => r.reporter),
+      ).size;
+    },
+    async hideName(playerId) {
+      hiddenNames.add(playerId);
+      const row = players.get(playerId);
+      if (row) row.name = HIDDEN_NAME;
+    },
     async findPublic() {
       return [...rooms.values()].filter((stored) => stored.room.kind === 'public');
     },
     async award(entries) {
       for (const entry of entries) {
         const row = players.get(entry.playerId) ?? { name: entry.name, points: 0, wins: 0, hands: 0 };
-        row.name = entry.name;
+        row.name = hiddenNames.has(entry.playerId) ? HIDDEN_NAME : entry.name;
         row.points += entry.points;
         row.wins += entry.won ? 1 : 0;
         row.hands += 1;
@@ -310,6 +518,12 @@ export function createMemoryStore(): RoomStore & {
       }
     },
     async mergePlayer(from, to, name) {
+      // Blocks and a hidden name follow the guest into the account.
+      for (const b of blocks) {
+        if (b.blocker === from) b.blocker = to;
+        if (b.blocked === from) b.blocked = to;
+      }
+      if (hiddenNames.delete(from)) hiddenNames.add(to);
       const guest = players.get(from);
       if (!guest) return;
       const row = players.get(to) ?? { name, points: 0, wins: 0, hands: 0 };
@@ -321,6 +535,11 @@ export function createMemoryStore(): RoomStore & {
     },
     async forgetPlayer(playerId) {
       players.delete(playerId);
+      for (let i = blocks.length - 1; i >= 0; i--) {
+        if (blocks[i].blocker === playerId || blocks[i].blocked === playerId) blocks.splice(i, 1);
+      }
+      // Reports about other people stay, for safety, but no longer say who filed them.
+      for (const r of reports) if (r.reporter === playerId) r.reporter = 'deleted';
     },
     async leaderboard(playerId, limit) {
       const all = ranked();

@@ -101,6 +101,12 @@ export type Room = {
   startsAt?: number | null;
   /** Points from the most recent hand at a public table. */
   lastAwards?: { handNumber: number; entries: PointsAward[] } | null;
+  /**
+   * Who at this table has blocked whom, as [blocker, blocked]. Kept with the
+   * table, filled in as people sit down or block, so every poll can hide a
+   * blocked player's name without asking the database.
+   */
+  blocks?: [PlayerId, PlayerId][];
 };
 
 export type RoomEvent =
@@ -142,6 +148,8 @@ export type SeatView = {
   connected: boolean;
   isHost: boolean;
   isYou: boolean;
+  /** You blocked whoever sits here: their name is hidden from you. */
+  blocked: boolean;
 };
 
 export type RoomView = {

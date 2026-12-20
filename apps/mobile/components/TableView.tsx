@@ -87,6 +87,11 @@ export type TableViewProps = {
   onToggleHint: () => void;
   onNextHand: () => void;
   onLeave: () => void;
+  /**
+   * Someone else's seat was tapped. Online tables open the player card
+   * (block, report) and return true; otherwise the seat is just described.
+   */
+  onPlayerTap?: (seat: SeatId) => boolean;
 };
 
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
@@ -203,6 +208,7 @@ export function TableView(props: TableViewProps) {
   const myChips = view.players[seat].chips;
 
   const describeSeat = (target: SeatId) => {
+    if (target !== seat && props.onPlayerTap?.(target)) return;
     const player = view.players[target];
     const wind = WIND_NAMES[seatWind(target, view.dealerSeat)];
     const melds = player.melds.map((m) => describeMeld(m as Meld)).join('; ');

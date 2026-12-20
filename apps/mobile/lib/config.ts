@@ -15,3 +15,8 @@ export const ROOM_URL = process.env.EXPO_PUBLIC_ROOM_URL ?? '';
  * room:dev`. Never set for a build anyone else will use.
  */
 export const DEV_AUTH = process.env.EXPO_PUBLIC_DEV_AUTH === '1';
+/**
+ * Where players reach a person: shown on Help & safety. The App Store asks
+ * apps with user-generated content to publish a way to get in touch (1.2).
+ */
+export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '';

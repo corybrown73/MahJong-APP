@@ -90,7 +90,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <Term>Sound and touch</Term>
+        <Term>Touch</Term>
         <Toggle
           label="Haptics"
           description="A light tap on select, a firmer one on a call."
@@ -113,6 +113,15 @@ export default function SettingsScreen() {
           value={settings.coachMode}
           onChange={(value) => settings.set('coachMode', value)}
         />
+      </Card>
+
+      <Card>
+        <Term>Safety</Term>
+        <Muted style={{ fontSize: fontSize.small }}>
+          Block or report a player by tapping their seat at an online table.
+        </Muted>
+        <Button label="Blocked players" tone="secondary" onPress={() => router.push('/blocked')} />
+        <Button label="Help & safety" tone="ghost" onPress={() => router.push('/safety')} />
       </Card>
     </Screen>
   );
