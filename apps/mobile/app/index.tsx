@@ -114,7 +114,7 @@ export default function Home() {
         <MenuTile glyph="§" label="House rules" onPress={() => router.push('/rules')} />
         <MenuTile glyph="★" label="Leaderboard" onPress={() => router.push('/leaderboard')} />
         <MenuTile glyph="#" label="Stats" onPress={() => router.push('/stats')} />
-        <MenuTile glyph="◆" label="Tile sets" onPress={() => router.push('/tiles')} />
+        <MenuTile glyph="◆" label="Shop" onPress={() => router.push('/tiles')} />
         <MenuTile glyph="●" label={account ? 'Account' : 'Sign in'} onPress={() => router.push('/account')} />
         <MenuTile glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />
         <MenuTile glyph="↗" label={shared ?? 'Share'} onPress={async () => {

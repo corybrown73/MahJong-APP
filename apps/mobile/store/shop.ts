@@ -19,6 +19,7 @@ import {
 import { currentAccount, onAccountChange } from '../lib/auth';
 import { loadJson, saveJson } from '../lib/storage';
 import { ownedSetIds, PREMIUM_SETS } from '../theme/tileSets';
+import { ownedLookIds, PREMIUM_TABLE_LOOKS } from '../theme/tableLooks';
 import { useSettings } from './settings';
 
 const CACHE_KEY = 'bahay.ownedSets.v1';
@@ -26,6 +27,9 @@ const CACHE_KEY = 'bahay.ownedSets.v1';
 type ShopStore = {
   /** Set ids this player may put on the table. Always includes Jade Classic. */
   owned: string[];
+  /** Felt and finish ids owned, each always including the free one. */
+  ownedFelts: string[];
+  ownedFinishes: string[];
   prices: Prices;
   ready: boolean;
   /** The product being bought, or 'restore'. */
@@ -45,13 +49,17 @@ let hydrated = false;
 export const useShop = create<ShopStore>((set, get) => {
   function own(entitlements: string[]): string[] {
     const owned = ownedSetIds(entitlements);
-    set({ owned });
-    void saveJson(CACHE_KEY, { owned });
+    const ownedFelts = ownedLookIds('felt', entitlements);
+    const ownedFinishes = ownedLookIds('finish', entitlements);
+    set({ owned, ownedFelts, ownedFinishes });
+    void saveJson(CACHE_KEY, { owned, ownedFelts, ownedFinishes });
     return owned;
   }
 
   return {
     owned: ownedSetIds([]),
+    ownedFelts: ownedLookIds('felt', []),
+    ownedFinishes: ownedLookIds('finish', []),
     prices: {},
     ready: false,
     busy: null,
@@ -61,8 +69,16 @@ export const useShop = create<ShopStore>((set, get) => {
     hydrate: async () => {
       if (hydrated) return;
       hydrated = true;
-      const cached = await loadJson<{ owned: string[] }>(CACHE_KEY, { owned: [] });
-      if (cached.owned.length) set({ owned: Array.from(new Set([...ownedSetIds([]), ...cached.owned])) });
+      const cached = await loadJson<{ owned: string[]; ownedFelts: string[]; ownedFinishes: string[] }>(CACHE_KEY, {
+        owned: [],
+        ownedFelts: [],
+        ownedFinishes: [],
+      });
+      set({
+        owned: Array.from(new Set([...ownedSetIds([]), ...cached.owned])),
+        ownedFelts: Array.from(new Set([...ownedLookIds('felt', []), ...cached.ownedFelts])),
+        ownedFinishes: Array.from(new Set([...ownedLookIds('finish', []), ...cached.ownedFinishes])),
+      });
       onStoreChange((entitlements) => own(entitlements));
       onAccountChange((account) => {
         void startStore(account?.id ?? null).then(() => get().refresh());
@@ -88,10 +104,13 @@ export const useShop = create<ShopStore>((set, get) => {
         return false;
       }
       const owned = own(result.entitlements);
-      // A single set goes straight onto the table: that is why it was bought.
-      const bought = PREMIUM_SETS.find((tileSet) => tileSet.productId === productId);
-      if (bought && owned.includes(bought.id)) useSettings.getState().set('tileSet', bought.id);
-      set({ busy: null, notice: bought ? `${bought.name} is yours — it’s on the table.` : 'Every set is yours.' });
+      // A single item goes straight onto the table: that is why it was bought.
+      const boughtSet = PREMIUM_SETS.find((tileSet) => tileSet.productId === productId);
+      const boughtLook = PREMIUM_TABLE_LOOKS.find((look) => look.productId === productId);
+      if (boughtSet && owned.includes(boughtSet.id)) useSettings.getState().set('tileSet', boughtSet.id);
+      if (boughtLook) useSettings.getState().set(boughtLook.kind, boughtLook.id);
+      const name = boughtSet?.name ?? boughtLook?.name;
+      set({ busy: null, notice: name ? `${name} is yours — it’s on the table.` : 'All of it is yours.' });
       return true;
     },
 
@@ -102,11 +121,11 @@ export const useShop = create<ShopStore>((set, get) => {
         set({ busy: null, error: result.error });
         return;
       }
-      const owned = own(result.entitlements);
-      const premium = owned.length - ownedSetIds([]).length;
+      own(result.entitlements);
+      const restored = result.entitlements.filter((entitlement) => /^(tiles|felt|finish)_/.test(entitlement)).length;
       set({
         busy: null,
-        notice: premium > 0 ? `Restored ${premium} tile set${premium === 1 ? '' : 's'}.` : 'No purchases to restore.',
+        notice: restored > 0 ? `Restored ${restored} purchase${restored === 1 ? '' : 's'}.` : 'No purchases to restore.',
       });
     },
 

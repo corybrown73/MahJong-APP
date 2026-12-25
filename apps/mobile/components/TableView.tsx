@@ -94,6 +94,8 @@ export type TableViewProps = {
   onPlayerTap?: (seat: SeatId) => boolean;
   /** Other players' tile sets, by seat (online tables). */
   seatPalettes?: Partial<Record<SeatId, Palette>>;
+  /** The table's own palette, when it wears the host's felt and finish. */
+  tablePalette?: Palette;
 };
 
 const WIND_NAMES = ['East', 'South', 'West', 'North'] as const;
@@ -354,7 +356,7 @@ export function TableView(props: TableViewProps) {
             spectating={yourSeat === null}
             names={names}
             waiting={waiting}
-            palette={palette}
+            palette={props.tablePalette ?? palette}
             seatPalettes={props.seatPalettes}
             onTapDiscard={setInspecting}
             onTapMeld={(meld) => setNote(describeMeld(meld))}

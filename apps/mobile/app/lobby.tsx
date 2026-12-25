@@ -17,6 +17,7 @@ import { inviteLink, shareInvite } from '../lib/invite';
 import { fontSize, onBrass, radius, space, type } from '../theme/tokens';
 import { useRejoin } from '../components/useRejoin';
 import { PlayerSheet } from '../components/PlayerSheet';
+import { useTablePalette } from '../components/useTablePalette';
 import { useRoom } from '../store/room';
 
 const AI_CHOICES: { id: Difficulty; label: string; blurb: string }[] = [
@@ -34,6 +35,8 @@ export default function LobbyScreen() {
   const { width } = useWindowDimensions();
   const [chosen, setChosen] = useState<SeatId | null>(null);
   const [playerSeat, setPlayerSeat] = useState<SeatId | null>(null);
+  // The host's felt and finish on the table in the middle of the room.
+  const tablePalette = useTablePalette(view);
   useRejoin();
 
   // The host starts the hand; everyone else is carried into it.
@@ -115,7 +118,7 @@ export default function LobbyScreen() {
           seats={isPublic ? view.seats.map((seat) => ({ ...seat, isHost: false })) : view.seats}
           selected={chosen}
           onSelect={setChosen}
-          palette={palette}
+          palette={tablePalette}
         />
       </View>
 

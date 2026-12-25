@@ -38,6 +38,9 @@ export type Settings = {
   rackRows: RackRows;
   /** Which tile set is on the table (see theme/tileSets.ts). */
   tileSet: string;
+  /** The felt and table finish (see theme/tableLooks.ts). */
+  felt: string;
+  finish: string;
 };
 
 export type RackRows = 'auto' | 1 | 2;
@@ -58,6 +61,8 @@ const DEFAULTS: Settings = {
   callTime: 'wait',
   rackRows: 'auto',
   tileSet: 'classic',
+  felt: 'emerald',
+  finish: 'narra',
 };
 
 type SettingsStore = Settings & {

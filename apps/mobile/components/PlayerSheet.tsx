@@ -82,7 +82,7 @@ export function PlayerSheet({ seat, onClose }: { seat: SeatView | null; onClose:
               <Button label="Report" tone="secondary" onPress={() => setStep('report')} />
               {seat.tileSet !== 'classic' ? (
                 <Button
-                  label="See tile sets"
+                  label="Visit the shop"
                   tone="ghost"
                   onPress={() => {
                     close();

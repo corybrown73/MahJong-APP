@@ -31,6 +31,7 @@ import type {
   RoomView,
   SeatView,
 } from './types.js';
+import { DEFAULT_LOOK } from './types.js';
 
 export const SEATS: SeatId[] = [0, 1, 2, 3];
 
@@ -801,6 +802,16 @@ function blockedSeats(room: Room, playerId: PlayerId): Set<SeatId> {
   );
 }
 
+/** A private table wears its host's felt and finish; an open table, nobody's. */
+function tableLookOf(room: Room): { felt: string; finish: string } | null {
+  if ((room.kind ?? 'private') === 'public') return null;
+  const host = room.seats.find((seat) => seat.kind === 'human' && seat.playerId === room.hostId);
+  return {
+    felt: (host?.kind === 'human' && host.felt) || DEFAULT_LOOK.felt,
+    finish: (host?.kind === 'human' && host.finish) || DEFAULT_LOOK.finish,
+  };
+}
+
 export function roomView(room: Room, playerId: PlayerId): RoomView {
   const yourSeat = seatOf(room, playerId);
   const hidden = blockedSeats(room, playerId);
@@ -810,7 +821,7 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
       seat,
       name: hidden.has(seat) ? BLOCKED_NAME : occupantName(occupant),
       blocked: hidden.has(seat),
-      tileSet: (occupant.kind === 'human' && occupant.tileSet) || 'classic',
+      tileSet: (occupant.kind === 'human' && occupant.tileSet) || DEFAULT_LOOK.tileSet,
       kind: occupant.kind,
       connected: occupant.kind === 'human' ? occupant.connected : occupant.kind === 'ai',
       isHost: occupant.kind === 'human' && occupant.playerId === room.hostId,
@@ -848,6 +859,7 @@ export function roomView(room: Room, playerId: PlayerId): RoomView {
         ? Object.fromEntries(room.lastAwards.entries.map((entry) => [entry.seat, entry.points]))
         : null,
     // The event log names people too ("Ana sat down"): hide those as well.
+    tableLook: tableLookOf(room),
     events:
       hidden.size === 0
         ? room.events

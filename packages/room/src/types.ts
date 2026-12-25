@@ -30,6 +30,9 @@ export type Occupant =
       lastSeenAt: number;
       /** The tile set everyone sees on their tiles — only ever one the server checked they own. */
       tileSet?: string;
+      /** Their felt and table finish, checked the same way; shown at a table they host. */
+      felt?: string;
+      finish?: string;
     }
   | { kind: 'ai'; difficulty: Difficulty; name: string }
   | { kind: 'open' };
@@ -156,6 +159,12 @@ export type SeatView = {
   tileSet: string;
 };
 
+/** How a player dresses the table: tiles, cloth and wood. */
+export type Look = { tileSet: string; felt: string; finish: string };
+
+/** What everyone has until they buy something. */
+export const DEFAULT_LOOK: Look = { tileSet: 'classic', felt: 'emerald', finish: 'narra' };
+
 export type RoomView = {
   code: string;
   kind: RoomKind;
@@ -184,4 +193,10 @@ export type RoomView = {
   /** Points each seat earned in the hand just finished (public tables). */
   points: Partial<Record<SeatId, number>> | null;
   events: RoomEvent[];
+  /**
+   * The felt and finish the table is dressed in: the host's, at a private
+   * table — it is their table — and null at an open table, where everyone
+   * sees their own.
+   */
+  tableLook: { felt: string; finish: string } | null;
 };

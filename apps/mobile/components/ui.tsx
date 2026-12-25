@@ -31,17 +31,27 @@ import { useSettings } from '../store/settings';
 import { useSvgIds } from '../lib/svgId';
 import { tileSetById, withTileSet } from '../theme/tileSets';
 import { useShop } from '../store/shop';
+import { feltById, finishById, withTableLook } from '../theme/tableLooks';
 
 export function usePalette(): Palette {
   const highContrast = useSettings((s) => s.highContrast);
   const tileSet = useSettings((s) => s.tileSet);
+  const felt = useSettings((s) => s.felt);
+  const finish = useSettings((s) => s.finish);
   const owned = useShop((s) => s.owned);
-  // High contrast wins over any tile set: it exists so the tiles can be read.
-  // And only a set you own goes on the table.
-  const usable = owned.includes(tileSet) ? tileSet : 'classic';
+  const ownedFelts = useShop((s) => s.ownedFelts);
+  const ownedFinishes = useShop((s) => s.ownedFinishes);
+  // High contrast wins over any look: it exists so the tiles can be read.
+  // And only what you own goes on the table.
+  const usableSet = owned.includes(tileSet) ? tileSet : 'classic';
+  const usableFelt = ownedFelts.includes(felt) ? felt : 'emerald';
+  const usableFinish = ownedFinishes.includes(finish) ? finish : 'narra';
   return useMemo(
-    () => (highContrast ? highContrastColors : withTileSet(colors, tileSetById(usable))),
-    [highContrast, usable],
+    () =>
+      highContrast
+        ? highContrastColors
+        : withTableLook(withTileSet(colors, tileSetById(usableSet)), feltById(usableFelt), finishById(usableFinish)),
+    [highContrast, usableSet, usableFelt, usableFinish],
   );
 }
 

@@ -22,6 +22,7 @@ import { Body, Button, Screen, Title } from '../components/ui';
 import { legalForView, useRoom } from '../store/room';
 import { useRejoin } from '../components/useRejoin';
 import { PlayerSheet } from '../components/PlayerSheet';
+import { useTablePalette } from '../components/useTablePalette';
 import { useSettings } from '../store/settings';
 import { colors, type Palette } from '../theme/tokens';
 import { tileSetById, withTileSet } from '../theme/tileSets';
@@ -32,6 +33,8 @@ export default function OnlineTableScreen() {
   const [claimProgress, setClaimProgress] = useState<number | null>(null);
   const [playerSeat, setPlayerSeat] = useState<SeatId | null>(null);
   const highContrast = useSettings((s) => s.highContrast);
+  // A private table wears its host's felt and finish.
+  const tablePalette = useTablePalette(view);
   // Everyone else's tiles in the set they own (the server checked). Your own
   // seat keeps your palette, which already wears your set.
   const lookKey = view?.seats.map((seat) => seat.tileSet).join(',') ?? '';
@@ -166,6 +169,7 @@ export default function OnlineTableScreen() {
       onToggleHint={room.toggleHint}
       onNextHand={room.nextHand}
       seatPalettes={seatPalettes}
+      tablePalette={tablePalette}
       onPlayerTap={(target) => {
         const occupant = view.seats[target];
         if (occupant?.kind !== 'human' || occupant.isYou) return false;

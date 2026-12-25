@@ -11,7 +11,7 @@
 import { create } from 'zustand';
 import type { Action, CallType, Ruleset, SeatId } from '@bahay/engine';
 import { legalActions, publicView, reduce } from '@bahay/engine';
-import type { ReportReason, RoomCommand, RoomSettings, RoomView } from '@bahay/room';
+import { DEFAULT_LOOK, type Look, type ReportReason, type RoomCommand, type RoomSettings, type RoomView } from '@bahay/room';
 import type { Difficulty } from '@bahay/ai';
 import { getIdentity } from '../lib/identity';
 import { loadJson, removeKey, saveJson } from '../lib/storage';
@@ -389,13 +389,21 @@ export const useRoom = create<RoomStore>((set, get) => {
     shareLook: async () => {
       const transport = get().transport;
       if (!(transport instanceof SupabaseTransport)) return;
-      const chosen = useSettings.getState().tileSet;
-      const tileSet = useShop.getState().owned.includes(chosen) ? chosen : 'classic';
-      const key = `${transport.code}:${tileSet}`;
-      // Classic is what every seat shows anyway: no need to say it on arrival.
-      if (key === lastLook || (lastLook === '' && tileSet === 'classic')) return;
+      const settings = useSettings.getState();
+      const shop = useShop.getState();
+      // Only what you own; the server checks again before anyone sees it.
+      const look: Look = {
+        tileSet: shop.owned.includes(settings.tileSet) ? settings.tileSet : DEFAULT_LOOK.tileSet,
+        felt: shop.ownedFelts.includes(settings.felt) ? settings.felt : DEFAULT_LOOK.felt,
+        finish: shop.ownedFinishes.includes(settings.finish) ? settings.finish : DEFAULT_LOOK.finish,
+      };
+      const key = `${transport.code}:${look.tileSet}:${look.felt}:${look.finish}`;
+      const plain =
+        look.tileSet === DEFAULT_LOOK.tileSet && look.felt === DEFAULT_LOOK.felt && look.finish === DEFAULT_LOOK.finish;
+      // The default is what every seat shows anyway: no need to say it on arrival.
+      if (key === lastLook || (lastLook === '' && plain)) return;
       lastLook = key;
-      const shown = await transport.look(tileSet, await storeUserId());
+      const shown = await transport.look(look, await storeUserId());
       if (shown === null) lastLook = ''; // try again next time
     },
 
@@ -602,8 +610,16 @@ function describeTileShort(tile: { kind: string; suit?: string; rank?: number; f
 // Put on a different set, or buy one, while sitting at an online table: the
 // table sees it at once.
 useSettings.subscribe((state, previous) => {
-  if (state.tileSet !== previous.tileSet) void useRoom.getState().shareLook();
+  if (state.tileSet !== previous.tileSet || state.felt !== previous.felt || state.finish !== previous.finish) {
+    void useRoom.getState().shareLook();
+  }
 });
 useShop.subscribe((state, previous) => {
-  if (state.owned !== previous.owned) void useRoom.getState().shareLook();
+  if (
+    state.owned !== previous.owned ||
+    state.ownedFelts !== previous.ownedFelts ||
+    state.ownedFinishes !== previous.ownedFinishes
+  ) {
+    void useRoom.getState().shareLook();
+  }
 });

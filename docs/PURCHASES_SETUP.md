@@ -30,7 +30,17 @@ All are **non-consumable** (bought once, kept forever). The planned US prices:
 | `com.mahjwithfriends.app.tiles.lacquer` | Imperial Lacquer | $1.99 | `tiles_lacquer` |
 | `com.mahjwithfriends.app.tiles.ocean` | Sea Glass | $1.99 | `tiles_ocean` |
 | `com.mahjwithfriends.app.tiles.capiz` | Capiz Pearl | $2.99 | `tiles_capiz` |
-| `com.mahjwithfriends.app.tiles.collection` | The Parlor Collection | $6.99 | **all five** above |
+| `com.mahjwithfriends.app.tiles.collection` | The Parlor Collection | $6.99 | **all five** tile entitlements |
+| `com.mahjwithfriends.app.felt.midnight` | Midnight Blue felt | $0.99 | `felt_midnight` |
+| `com.mahjwithfriends.app.felt.burgundy` | Burgundy felt | $0.99 | `felt_burgundy` |
+| `com.mahjwithfriends.app.felt.champagne` | Champagne felt | $0.99 | `felt_champagne` |
+| `com.mahjwithfriends.app.finish.ebony` | Ebony finish | $1.99 | `finish_ebony` |
+| `com.mahjwithfriends.app.finish.pearl` | Pearl Lacquer finish | $1.99 | `finish_pearl` |
+| `com.mahjwithfriends.app.finish.teak` | Teak finish | $1.99 | `finish_teak` |
+| `com.mahjwithfriends.app.table.collection` | The Grand Table | $4.99 | **all three felts and all three finishes** |
+
+Felts recolour the table cloth, and finishes the wood (rim, chairs, tile
+ledge). At a private table, everyone sees the **host's** felt and finish.
 
 The ids must match exactly; they're defined in
 `apps/mobile/theme/tileSets.ts`. The prices shown in the app always come
@@ -42,8 +52,8 @@ Play alone.
 1. **Agreements, Tax, and Banking:** sign the **Paid Apps** agreement and
    add a bank account and tax forms. Purchases don't work, even in testing,
    until this is done.
-2. Your app → **Monetization → In-App Purchases → +**: create each product
-   above as **Non-Consumable**, with the product id, a reference name, a
+2. Your app → **Monetization → In-App Purchases → +**: create each of the
+   thirteen products above as **Non-Consumable**, with the product id, a reference name, a
    price, a display name and description, and a **review screenshot** (a
    screenshot of the Tile sets screen is fine).
 3. Apply for the **App Store Small Business Program** (15% commission
@@ -53,7 +63,7 @@ Play alone.
 
 ## 2. Google Play Console (when you do Android)
 
-Monetize → **Products → In-app products**: create the same six product ids,
+Monetize → **Products → In-app products**: create the same thirteen product ids,
 as one-time products. Then link Play to RevenueCat with a service account
 (RevenueCat's Android guide walks through it).
 
@@ -61,11 +71,13 @@ as one-time products. Then link Play to RevenueCat with a service account
 
 1. Create a project, then add an **App Store app**: bundle id
    `com.mahjwithfriends.app`, plus the In-App Purchase key from step 1.4.
-2. **Product catalog → Products:** import the six products.
-3. **Entitlements:** create `tiles_onyx`, `tiles_rose`, `tiles_lacquer`,
-   `tiles_ocean` and `tiles_capiz`.
-   - Attach each set's product to its own entitlement.
-   - Attach the **collection** product to **all five**.
+2. **Product catalog → Products:** import the thirteen products.
+3. **Entitlements:** create one for each item in the table above: the
+   five `tiles_*`, three `felt_*` and three `finish_*` entitlements.
+   - Attach each item's product to its own entitlement.
+   - Attach **The Parlor Collection** to all five `tiles_*` entitlements.
+   - Attach **The Grand Table** to all three `felt_*` and all three
+     `finish_*` entitlements.
 4. **Offerings:** add every product to the default offering, as packages
    with custom identifiers (any names).
 5. **API keys:** copy the **public** iOS key (starts `appl_`) and, later,

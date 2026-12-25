@@ -5,7 +5,7 @@ const T0 = 1_700_000_000_000;
 
 /** RevenueCat, pretended: who owns what. */
 const OWNERS: Record<string, string[]> = {
-  abc: ['tiles_onyx'], // a signed-in account
+  abc: ['tiles_onyx', 'felt_midnight', 'finish_ebony'], // a signed-in account
   '$RCAnonymousID:ana1': ['tiles_rose', 'tiles_capiz'], // a guest who bought in the app
 };
 
@@ -19,7 +19,7 @@ function server(auth: RoomAuth | null = {
 }
 
 const viewOf = (body: unknown) => (body as { view: RoomView }).view;
-const lookOf = (body: unknown) => (body as { look: string }).look;
+const lookOf = (body: unknown) => (body as { look: { tileSet: string } }).look.tileSet;
 
 /** Cory (signed in) opens a table; Ana, a guest, joins. */
 async function table(s: ReturnType<typeof server>) {
@@ -88,5 +88,38 @@ describe('showing the table your tile set', () => {
     await s.call({ accessToken: 'good', look: { code, tileSet: 'onyx' } });
     await s.call({ code, accessToken: 'good', command: { type: 'JOIN', name: 'Cory' } });
     expect(viewOf((await s.call({ code, playerId: 'p-ana' })).body).seats[0].tileSet).toBe('onyx');
+  });
+});
+
+describe('felts and table finishes', () => {
+  it('dresses a private table in its host’s felt and finish, for everyone', async () => {
+    const s = server();
+    const code = await table(s);
+    const reply = await s.call({ accessToken: 'good', look: { code, tileSet: 'onyx', felt: 'midnight', finish: 'ebony' } });
+    expect((reply.body as { look: unknown }).look).toEqual({ tileSet: 'onyx', felt: 'midnight', finish: 'ebony' });
+    const ana = viewOf((await s.call({ code, playerId: 'p-ana' })).body);
+    expect(ana.tableLook).toEqual({ felt: 'midnight', finish: 'ebony' });
+  });
+
+  it('checks each part on its own: what is not owned stays plain', async () => {
+    const s = server();
+    const code = await table(s);
+    const reply = await s.call({ accessToken: 'good', look: { code, felt: 'burgundy', finish: 'ebony' } });
+    expect((reply.body as { look: unknown }).look).toEqual({ tileSet: 'classic', felt: 'emerald', finish: 'ebony' });
+  });
+
+  it('ignores a guest’s felt at someone else’s table — it is the host’s table', async () => {
+    const s = server();
+    const code = await table(s);
+    await s.call({ playerId: 'p-ana', look: { code, felt: 'champagne', storeUserId: '$RCAnonymousID:ana1' } });
+    expect(viewOf((await s.call({ code, playerId: 'p-ana' })).body).tableLook).toEqual({ felt: 'emerald', finish: 'narra' });
+  });
+
+  it('leaves an open table to each player’s own felt', async () => {
+    const s = server();
+    const first = await s.call({ quickPlay: true, accessToken: 'good' });
+    const code = (first.body as { code: string }).code;
+    await s.call({ accessToken: 'good', look: { code, felt: 'midnight' } });
+    expect(viewOf((await s.call({ code, accessToken: 'good' })).body).tableLook).toBeNull();
   });
 });

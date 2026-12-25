@@ -128,11 +128,13 @@ sign-in. The server checks each sign-in token and seats the player by their
 account. Turning the providers on is a few console steps:
 [docs/SIGN_IN_SETUP.md](docs/SIGN_IN_SETUP.md).
 
-### Tile sets
+### Shop
 
-Premium tile sets are one-time purchases on phones, through RevenueCat, with
-Restore purchases. At an online table, everyone sees your set on your tiles,
-once the server has checked with RevenueCat that you own it. The browser
+Premium tile sets, felts and table finishes are one-time purchases on
+phones, through RevenueCat, with Restore purchases. At an online table,
+everyone sees your tile set on your tiles, and at a private table you host,
+everyone plays on your felt and finish. Both only after the server has
+checked with RevenueCat that you own them. The browser
 version sells nothing, but shows what a signed-in account owns. Product ids, store and RevenueCat steps:
 [docs/PURCHASES_SETUP.md](docs/PURCHASES_SETUP.md).
 

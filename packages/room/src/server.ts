@@ -19,7 +19,8 @@ import {
   type ReportReason,
 } from './moderation.js';
 import { cleanName } from './names.js';
-import type { PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
+import { DEFAULT_LOOK } from './types.js';
+import type { Look, PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
 
 /** Rooms nobody has touched in a day are gone. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -144,10 +145,11 @@ export type RoomRequest = {
   /** Signed in: which tile sets the account owns. */
   entitlements?: boolean;
   /**
-   * Show the table your tile set. The server checks you own it with the
-   * store, as your account or as `storeUserId` (the store's anonymous id).
+   * Show the table your tile set, felt and finish. The server checks you own
+   * each with the store, as your account or as `storeUserId` (the store's
+   * anonymous id).
    */
-  look?: { code?: string; tileSet?: string; storeUserId?: string };
+  look?: { code?: string; tileSet?: string; felt?: string; finish?: string; storeUserId?: string };
 };
 
 export type RoomResponse = {
@@ -162,7 +164,7 @@ export type RoomResponse = {
     | { ok: true; blocks: BlockedPlayer[] }
     | { ok: true; reported: true }
     | { ok: true; entitlements: string[] }
-    | { ok: true; look: string; view: RoomView }
+    | { ok: true; look: Look; view: RoomView }
     | { ok: false; error: string; view?: RoomView };
 };
 
@@ -431,54 +433,68 @@ async function reportSeat(
   return reply(200, { ok: true, reported: true });
 }
 
-/** Tile-set ids are short lowercase words; the entitlement is `tiles_<id>`. */
-const TILE_SET_ID = /^[a-z]{1,24}$/;
+/** Look ids are short lowercase words; the entitlement is `<kind>_<id>`. */
+const LOOK_ID = /^[a-z]{1,24}$/;
 /** RevenueCat ids: account uuids, or `$RCAnonymousID:` and hex. */
 const STORE_USER_ID = /^[A-Za-z0-9$:_.-]{1,100}$/;
+/** Which entitlement unlocks each part of a look. */
+const LOOK_ENTITLEMENT: Record<keyof Look, string> = { tileSet: 'tiles', felt: 'felt', finish: 'finish' };
+
+type LookRequest = { code?: string; tileSet?: string; felt?: string; finish?: string; storeUserId?: string };
 
 /**
- * The tile set to show the table for this player: the one asked for if the
- * store confirms they own it, otherwise Jade Classic. A set is never shown to
- * other people on the client's word alone.
+ * The look to show the table for this player: each part as asked if the store
+ * confirms they own it, otherwise the default. Nothing is ever shown to other
+ * people on the client's word alone.
  */
-async function verifiedTileSet(
-  wanted: string | undefined,
+async function verifiedLook(
+  wanted: LookRequest,
   account: AccountUser | null,
-  storeUserId: string | undefined,
   auth: RoomAuth | undefined,
-): Promise<string> {
-  if (!wanted || wanted === 'classic' || !TILE_SET_ID.test(wanted)) return 'classic';
-  if (!auth?.entitlements) return 'classic';
+): Promise<Look> {
+  const parts = Object.keys(LOOK_ENTITLEMENT) as (keyof Look)[];
+  const asked = parts.filter((part) => {
+    const id = wanted[part];
+    return typeof id === 'string' && id !== DEFAULT_LOOK[part] && LOOK_ID.test(id);
+  });
+  if (asked.length === 0 || !auth?.entitlements) return { ...DEFAULT_LOOK };
+  const storeUserId = wanted.storeUserId;
   const customer = account?.id ?? (storeUserId && STORE_USER_ID.test(storeUserId) ? storeUserId : null);
-  if (!customer) return 'classic';
+  if (!customer) return { ...DEFAULT_LOOK };
+  let owned: string[];
   try {
-    const owned = await auth.entitlements(customer);
-    return owned.includes(`tiles_${wanted}`) || owned.includes('*') ? wanted : 'classic';
+    owned = await auth.entitlements(customer);
   } catch {
-    return 'classic';
+    return { ...DEFAULT_LOOK };
   }
+  const look: Look = { ...DEFAULT_LOOK };
+  for (const part of asked) {
+    const id = wanted[part] as string;
+    if (owned.includes(`${LOOK_ENTITLEMENT[part]}_${id}`) || owned.includes('*')) look[part] = id;
+  }
+  return look;
 }
 
 async function showLook(
   store: RoomStore,
   playerId: PlayerId,
   account: AccountUser | null,
-  look: { code?: string; tileSet?: string; storeUserId?: string },
+  wanted: LookRequest,
   auth: RoomAuth | undefined,
   now: () => number,
 ): Promise<RoomResponse> {
-  const code = String(look.code ?? '').trim().toUpperCase();
+  const code = String(wanted.code ?? '').trim().toUpperCase();
   if (!code) return reply(400, { ok: false, error: 'missing room code' });
-  const tileSet = await verifiedTileSet(look.tileSet, account, look.storeUserId, auth);
+  const look = await verifiedLook(wanted, account, auth);
   const updated = await updateRoom(store, code, now(), (room) => {
     const seat = room.seats.findIndex((occupant) => occupant.kind === 'human' && occupant.playerId === playerId);
     if (seat < 0) return 'you are not seated here';
     const occupant = room.seats[seat];
-    if (occupant.kind === 'human') room.seats[seat] = { ...occupant, tileSet };
+    if (occupant.kind === 'human') room.seats[seat] = { ...occupant, ...look };
     return undefined;
   });
   if ('error' in updated) return reply(updated.status, { ok: false, error: updated.error });
-  return reply(200, { ok: true, look: tileSet, view: roomView(updated.room, playerId) });
+  return reply(200, { ok: true, look, view: roomView(updated.room, playerId) });
 }
 
 async function openTable(

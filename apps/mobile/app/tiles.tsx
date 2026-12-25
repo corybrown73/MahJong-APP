@@ -1,10 +1,10 @@
 /**
- * Tile sets — the shop.
+ * The shop: tile sets, felts and table finishes.
  *
- * Every set can be looked at; a premium set goes on the table once it is
+ * Everything can be looked at; a premium item goes on the table once it is
  * owned. On a phone that means a one-time purchase through the App Store or
  * Google Play, with Restore purchases for a new phone. The browser sells
- * nothing: signed in, it shows the sets the account owns.
+ * nothing: signed in, it shows what the account owns.
  */
 
 import React, { useEffect } from 'react';
@@ -20,6 +20,17 @@ import { canBuy, canRestore } from '../lib/purchases';
 import { signInAvailable } from '../lib/auth';
 import { colors, fontSize, space, type } from '../theme/tokens';
 import { COLLECTION, PREMIUM_SETS, TILE_SETS, withTileSet, type TileSet } from '../theme/tileSets';
+import {
+  feltById,
+  finishById,
+  FELTS,
+  FINISHES,
+  GRAND_TABLE,
+  PREMIUM_TABLE_LOOKS,
+  withTableLook,
+  type TableLook,
+} from '../theme/tableLooks';
+import { IdleTable } from '../components/ChairPicker';
 
 const SAMPLE: TileModel[] = [
   { kind: 'suited', suit: 'balls', rank: 1, id: 'set-1' },
@@ -37,6 +48,13 @@ export default function TileSetsScreen() {
   const account = useAccount((s) => s.account);
   const selling = canBuy();
   const ownsEverything = PREMIUM_SETS.every((tileSet) => shop.owned.includes(tileSet.id));
+  const ownsTheTable = PREMIUM_TABLE_LOOKS.every((look) =>
+    (look.kind === 'felt' ? shop.ownedFelts : shop.ownedFinishes).includes(look.id),
+  );
+  const chosenFelt = useSettings((s) => s.felt);
+  const chosenFinish = useSettings((s) => s.finish);
+  const feltOnTable = shop.ownedFelts.includes(chosenFelt) ? chosenFelt : 'emerald';
+  const finishOnTable = shop.ownedFinishes.includes(chosenFinish) ? chosenFinish : 'narra';
   // A set chosen but not owned (bought on a phone that has since signed out,
   // say) is not on the table: Jade Classic is.
   const onTable = shop.owned.includes(chosen) ? chosen : 'classic';
@@ -50,18 +68,18 @@ export default function TileSetsScreen() {
   return (
     <Screen>
       <BackLink onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <Heading kicker="Make the table yours" title="Tile sets" />
+      <Heading kicker="Make the table yours" title="Shop" />
       <Body>
-        Every set plays exactly the same — only the colours change. Buy a set once and it’s yours to keep.
+        Everything here changes how the table looks, never how it plays. Buy once and it’s yours to keep.
       </Body>
 
       {!selling ? (
         <Card>
           <Body>
-            Tile sets are sold in the Mahj with Friends app.{' '}
+            Tile sets, felts and finishes are sold in the Mahj with Friends app.{' '}
             {account
-              ? 'The sets your account owns are ready to use here.'
-              : 'Sign in with the same account here and the sets you own come with you.'}
+              ? 'Everything your account owns is ready to use here.'
+              : 'Sign in with the same account here and everything you own comes with you.'}
           </Body>
           {!account && signInAvailable() ? (
             <Button label="Sign in" tone="secondary" onPress={() => router.push('/account')} />
@@ -94,6 +112,8 @@ export default function TileSetsScreen() {
 
       <Messages />
 
+      <Term>Tile sets</Term>
+      <Muted style={{ fontSize: fontSize.small }}>Everyone at an online table sees your set on your tiles.</Muted>
       {TILE_SETS.map((tileSet) => (
         <SetCard
           key={tileSet.id}
@@ -107,6 +127,50 @@ export default function TileSetsScreen() {
           onBuy={() => tileSet.productId && void shop.buy(tileSet.productId)}
           accent={palette.goldGlow}
         />
+      ))}
+
+      <Term>The table</Term>
+      <Muted style={{ fontSize: fontSize.small }}>
+        At a private table you host, everyone plays on your felt and finish.
+      </Muted>
+
+      {selling && !ownsTheTable ? (
+        <Card style={{ borderColor: palette.gold }}>
+          <Term>{GRAND_TABLE.name}</Term>
+          <Body>{GRAND_TABLE.blurb}</Body>
+          <Button
+            label={
+              shop.busy === GRAND_TABLE.productId
+                ? 'Opening the store…'
+                : `Get all six · ${shop.prices[GRAND_TABLE.productId] ?? '…'}`
+            }
+            disabled={shop.busy !== null || !shop.prices[GRAND_TABLE.productId]}
+            onPress={() => void shop.buy(GRAND_TABLE.productId)}
+          />
+        </Card>
+      ) : null}
+
+      {[
+        { title: 'Felts', looks: FELTS, owned: shop.ownedFelts, onTable: feltOnTable },
+        { title: 'Table finishes', looks: FINISHES, owned: shop.ownedFinishes, onTable: finishOnTable },
+      ].map((section) => (
+        <View key={section.title} style={{ gap: space.md }}>
+          <Term>{section.title}</Term>
+          {section.looks.map((look) => (
+            <LookCard
+              key={look.id}
+              look={look}
+              owned={section.owned.includes(look.id)}
+              onTable={look.id === section.onTable}
+              price={look.productId ? shop.prices[look.productId] : undefined}
+              selling={selling}
+              busy={shop.busy}
+              onUse={() => setSetting(look.kind, look.id)}
+              onBuy={() => look.productId && void shop.buy(look.productId)}
+              accent={palette.goldGlow}
+            />
+          ))}
+        </View>
       ))}
 
       {canRestore() ? (
@@ -213,7 +277,81 @@ function SetCard({
   );
 }
 
+/** A felt or finish, shown on a small table. */
+function LookCard({
+  look,
+  owned,
+  onTable,
+  price,
+  selling,
+  busy,
+  onUse,
+  onBuy,
+  accent,
+}: {
+  look: TableLook;
+  owned: boolean;
+  onTable: boolean;
+  price: string | undefined;
+  selling: boolean;
+  busy: string | null;
+  onUse: () => void;
+  onBuy: () => void;
+  accent: string;
+}) {
+  // Each preview changes only its own part: a felt on narra, a finish on emerald.
+  const preview = withTableLook(
+    colors,
+    look.kind === 'felt' ? look : feltById('emerald'),
+    look.kind === 'finish' ? look : finishById('narra'),
+  );
+  const buying = busy !== null && busy === look.productId;
+  const status = look.price === null ? 'Included' : owned ? 'Yours' : selling ? (price ?? '') : 'In the app';
+
+  const card = (
+    <Card style={onTable ? { borderColor: accent, borderWidth: 2 } : undefined}>
+      <View style={styles.lookRow}>
+        <IdleTable size={96} palette={preview} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.name, { color: colors.capiz }]}>{look.name}</Text>
+            <Text style={[styles.price, { color: colors.gold }]}>{status}</Text>
+          </View>
+          <Muted style={{ fontSize: fontSize.small }}>{look.blurb}</Muted>
+          {owned ? (
+            <Text style={[styles.status, { color: onTable ? accent : colors.capiz, opacity: onTable ? 1 : 0.6 }]}>
+              {onTable ? '✓ ON THE TABLE' : 'TAP TO USE'}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {!owned && selling ? (
+        <Button
+          label={buying ? 'Opening the store…' : price ? `Buy · ${price}` : 'Not available right now'}
+          tone="secondary"
+          disabled={busy !== null || !price}
+          onPress={onBuy}
+          style={{ marginTop: space.sm }}
+        />
+      ) : null}
+    </Card>
+  );
+
+  if (!owned) return card;
+  return (
+    <Pressable
+      onPress={onUse}
+      accessibilityRole="button"
+      accessibilityState={{ selected: onTable }}
+      accessibilityLabel={`${look.name}. ${look.blurb} ${onTable ? 'On the table.' : 'Tap to use.'}`}
+    >
+      {card}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  lookRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   hand: {
     flexDirection: 'row',
     gap: space.sm,

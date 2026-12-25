@@ -11,7 +11,7 @@
  */
 
 import { AppState, type NativeEventSubscription } from 'react-native';
-import type { RoomCommand, RoomView } from '@bahay/room';
+import type { Look, RoomCommand, RoomView } from '@bahay/room';
 import type { RoomTransport, TransportStatus } from './transport';
 import { ROOM_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 import { accessToken, isSignedIn } from './auth';
@@ -125,10 +125,13 @@ export class SupabaseTransport implements RoomTransport {
    * Show the table your tile set. The server checks you own it with the store
    * before anyone else sees it; it answers with the set it will show.
    */
-  async look(tileSet: string, storeUserId: string | null): Promise<string | null> {
+  async look(look: Look, storeUserId: string | null): Promise<Look | null> {
     try {
-      const payload = await postRoom<{ ok: true; look?: string }>(
-        { look: { code: this.options.code, tileSet, storeUserId: storeUserId ?? undefined }, playerId: this.options.playerId },
+      const payload = await postRoom<{ ok: true; look?: Look }>(
+        {
+          look: { code: this.options.code, ...look, storeUserId: storeUserId ?? undefined },
+          playerId: this.options.playerId,
+        },
         this.asAccount,
       );
       if (!payload.ok) return null;
