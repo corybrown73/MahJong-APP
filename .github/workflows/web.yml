@@ -140,6 +140,28 @@ jobs:
               --data @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets"
           echo "Store key set."
 
+      - name: Give the room server its Sign in with Apple key
+        # Optional, until there is an Apple developer account. With the
+        # APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY repository secrets
+        # (docs/SIGN_IN_SETUP.md), deleting an account also ends Sign in with
+        # Apple for it, as Apple requires. Never printed.
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APPLE_TEAM_ID" ] || [ -z "$APPLE_KEY_ID" ] || [ -z "$APPLE_PRIVATE_KEY" ]; then
+            echo "No Sign in with Apple key secrets yet: deleting an account cannot end Sign in with Apple."
+            exit 0
+          fi
+          jq -n --arg team "$APPLE_TEAM_ID" --arg kid "$APPLE_KEY_ID" --arg key "$APPLE_PRIVATE_KEY" \
+            '[{name: "APPLE_TEAM_ID", value: $team}, {name: "APPLE_KEY_ID", value: $kid}, {name: "APPLE_PRIVATE_KEY", value: $key}]' |
+            curl -sS --fail-with-body -o /dev/null -X POST \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+              --data @- "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets"
+          echo "Sign in with Apple key set."
+
       - name: Look up the public address and key
         id: keys
         if: env.SUPABASE_ACCESS_TOKEN != ''

@@ -9,6 +9,7 @@
 
 import { create } from 'zustand';
 import {
+  confirmWithApple,
   currentAccount,
   onAccountChange,
   restoreSession,
@@ -33,6 +34,8 @@ type AccountStore = {
   error: string | null;
   /** Set after a code is sent, until it is used. */
   emailPending: string | null;
+  /** Something to tell the person after their account is gone. */
+  notice: string | null;
 
   hydrate: () => Promise<void>;
   signIn: (provider: Provider) => Promise<boolean>;
@@ -54,7 +57,7 @@ export const useAccount = create<AccountStore>((set, get) => {
       return false;
     }
     await afterSignIn(result.account);
-    set({ busy: null, error: null, emailPending: null, account: currentAccount() });
+    set({ busy: null, error: null, emailPending: null, notice: null, account: currentAccount() });
     return true;
   }
 
@@ -64,6 +67,7 @@ export const useAccount = create<AccountStore>((set, get) => {
     busy: null,
     error: null,
     emailPending: null,
+    notice: null,
 
     hydrate: async () => {
       if (hydrated) return;
@@ -108,22 +112,44 @@ export const useAccount = create<AccountStore>((set, get) => {
 
     signOut: async () => {
       await authSignOut();
-      set({ account: null, error: null });
+      set({ account: null, error: null, notice: null });
     },
 
     deleteAccount: async () => {
-      set({ busy: 'delete', error: null });
-      const result = await deleteAccountOnServer();
+      const account = get().account;
+      set({ busy: 'delete', error: null, notice: null });
+      // An Apple account on iPhone: Apple confirms first, so the server can end
+      // Sign in with Apple as well. Backing out of the sheet keeps the account.
+      // If Apple cannot be asked, deletion goes ahead regardless: it must
+      // always work, and the notice below covers what is left.
+      let appleCode: string | undefined;
+      if (account?.apple) {
+        const confirmed = await confirmWithApple();
+        if ('cancelled' in confirmed) {
+          set({ busy: null });
+          return false;
+        }
+        if ('code' in confirmed) appleCode = confirmed.code;
+      }
+      const result = await deleteAccountOnServer(appleCode);
       if ('error' in result) {
         set({ busy: null, error: result.error });
         return false;
       }
       await authSignOut();
-      set({ busy: null, account: null });
+      set({
+        busy: null,
+        account: null,
+        notice: account?.apple && !result.appleRevoked ? APPLE_LEFT_OVER : null,
+      });
       return true;
     },
   };
 });
+
+/** When the server could not end Sign in with Apple, the person can. */
+export const APPLE_LEFT_OVER =
+  'Your account is deleted. To remove Mahj with Friends from your Apple ID as well, open Settings on your iPhone, tap your name, then Sign-In & Security › Sign in with Apple. On a computer, go to account.apple.com.';
 
 async function afterSignIn(account: Account): Promise<void> {
   const identity = await getIdentity();

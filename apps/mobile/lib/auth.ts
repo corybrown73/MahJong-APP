@@ -49,6 +49,8 @@ export type Account = {
   email: string | null;
   /** How they signed in, for the account screen. */
   method: string;
+  /** Signs in with Apple (first or among others): deleting it must end that too. */
+  apple: boolean;
 };
 
 /** Either a session now, a cancelled sheet (say nothing), or a reason. */
@@ -132,7 +134,9 @@ function accountOf(user: User): Account {
     (value): value is string => typeof value === 'string' && value.trim().length > 0,
   );
   const method = (user.app_metadata?.provider as string | undefined) ?? 'email';
-  return { id: user.id, name: name ?? null, email: user.email ?? null, method };
+  const providers = (user.app_metadata?.providers as string[] | undefined) ?? [];
+  const apple = method === 'apple' || providers.includes('apple');
+  return { id: user.id, name: name ?? null, email: user.email ?? null, method, apple };
 }
 
 // ---------------------------------------------------------------------------
@@ -142,7 +146,13 @@ const DEV_KEY = 'bahay.devAccount.v1';
 
 async function devSignIn(method: Method, email?: string): Promise<SignInResult> {
   const id = `${method}-tester`;
-  const account: Account = { id, name: null, email: email ?? `${id}@example.test`, method };
+  const account: Account = {
+    id,
+    name: null,
+    email: email ?? `${id}@example.test`,
+    method,
+    apple: method === 'apple',
+  };
   await saveJson(DEV_KEY, account);
   setCurrent(account);
   return { ok: true, account };
@@ -221,6 +231,29 @@ async function signInWithNativeApple(sb: SupabaseClient): Promise<SignInResult> 
     if (updated.user) setCurrent(accountOf(updated.user));
   }
   return { ok: true, account: current ?? accountOf(data.user) };
+}
+
+/**
+ * Before an Apple account is deleted on iPhone: one more Sign in with Apple
+ * sheet, so Apple confirms it is really them and hands over a fresh
+ * authorization code. The server uses the code to end Sign in with Apple for
+ * the app, as Apple requires (packages/room/src/apple.ts). Elsewhere there is
+ * no system sheet, so `unavailable`, and the account screen explains how to
+ * remove the app from the Apple ID by hand.
+ */
+export async function confirmWithApple(): Promise<
+  { code: string } | { cancelled: true } | { unavailable: true } | { error: string }
+> {
+  if (!(await nativeAppleAvailable())) return { unavailable: true };
+  try {
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+    return credential.authorizationCode
+      ? { code: credential.authorizationCode }
+      : { error: 'Apple did not confirm.' };
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { cancelled: true };
+    return { error: messageOf(error) };
+  }
 }
 
 async function signInWithBrowser(sb: SupabaseClient, provider: Provider): Promise<SignInResult> {

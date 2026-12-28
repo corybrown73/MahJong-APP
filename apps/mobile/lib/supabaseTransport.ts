@@ -302,11 +302,20 @@ export async function claimGuestPoints(guestId: string): Promise<{ ok: true } | 
   }
 }
 
-/** Signed in: delete the account and everything the server keeps about it. */
-export async function deleteAccountOnServer(): Promise<{ ok: true } | { error: string }> {
+/**
+ * Signed in: delete the account and everything the server keeps about it. For
+ * an Apple account, pass the fresh code from
+ * `confirmWithApple` and the server ends Sign in with Apple too;
+ * `appleRevoked` says whether that worked.
+ */
+export async function deleteAccountOnServer(
+  appleAuthorizationCode?: string,
+): Promise<{ ok: true; appleRevoked: boolean } | { error: string }> {
+  const body = appleAuthorizationCode ? { deleteAccount: true, appleAuthorizationCode } : { deleteAccount: true };
   try {
-    const payload = await postRoom<{ ok: true; deleted?: true }>({ deleteAccount: true }, true);
-    return payload.ok ? { ok: true } : { error: errorOf(payload, 'could not delete the account') };
+    const payload = await postRoom<{ ok: true; deleted?: true; appleRevoked?: boolean }>(body, true);
+    if (!payload.ok) return { error: errorOf(payload, 'could not delete the account') };
+    return { ok: true, appleRevoked: payload.appleRevoked === true };
   } catch {
     return { error: 'could not reach the server' };
   }

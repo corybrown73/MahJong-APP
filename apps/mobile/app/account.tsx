@@ -40,7 +40,7 @@ const METHOD_NAMES: Record<string, string> = {
 };
 
 export default function AccountScreen() {
-  const { ready, account, hydrate } = useAccount();
+  const { ready, account, notice, hydrate } = useAccount();
 
   useEffect(() => {
     void hydrate();
@@ -49,6 +49,12 @@ export default function AccountScreen() {
   return (
     <Screen>
       <BackLink onPress={() => router.back()} />
+      {notice && !account ? (
+        <Card>
+          <Term>Account deleted</Term>
+          <Body>{notice}</Body>
+        </Card>
+      ) : null}
       {!ready ? null : account ? <SignedIn /> : <SignIn />}
     </Screen>
   );
@@ -332,6 +338,7 @@ function SignedIn() {
           <Body>
             This deletes your account and the points kept for it, for good. You can still play as a guest
             afterwards.
+            {account.apple && Platform.OS === 'ios' ? ' Apple will ask you to confirm it is you.' : ''}
           </Body>
           <Button
             label={busy === 'delete' ? 'Deleting…' : 'Delete my account'}

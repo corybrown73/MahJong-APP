@@ -74,6 +74,19 @@ In Supabase → Authentication → Sign In / Providers → **Apple**:
 On iPhone the app uses Apple's own sign-in sheet; elsewhere it uses the
 browser.
 
+Then give the room server the same key, so deleting an account also ends
+Sign in with Apple for it (Apple requires this). In GitHub → the repository →
+Settings → Secrets and variables → Actions, add three repository secrets:
+
+| Secret | Value |
+|---|---|
+| `APPLE_TEAM_ID` | Your Team ID (10 characters, top right of the developer site) |
+| `APPLE_KEY_ID` | The Key ID from step 3 |
+| `APPLE_PRIVATE_KEY` | The whole `.p8` file, opened in a text editor, including the `BEGIN` and `END` lines |
+
+The next deploy copies them into the room server's secrets. This key does
+not expire, unlike the Supabase secret above.
+
 ## 5. Google
 
 In Google Cloud Console → **APIs & Services**:
@@ -128,13 +141,24 @@ Every sign-in button then signs in a test account instantly. Never set
   you your seat.
 - **Delete account** (Account screen) removes the points kept for the
   account and deletes the Supabase user.
+- For an account that signs in with Apple, deleting it also ends Sign in
+  with Apple, as Apple requires
+  ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
+  On iPhone, Apple's sheet asks the person to confirm, which gives the app
+  a fresh authorization code. The server trades it for the person's Apple
+  token and revokes it, then deletes the account (`packages/room/src/apple.ts`).
+  Nothing of Apple's is stored. If that can't happen (on the web or Android,
+  where there is no Apple sheet, or before the key is set up), the account is
+  still deleted, and the app tells the person how to remove it from their
+  Apple ID in Settings.
 
 ## Still to do before the App Store
 
-- **Revoking Apple's tokens on deletion.** Apple requires this for Sign in
-  with Apple ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
-  It needs the Apple key from step 4 stored as an edge-function secret, so
-  it comes after that key exists.
+- ~~**Revoking Apple's tokens on deletion.**~~ **Done in code** (see How it
+  works). It starts working once the three `APPLE_*` secrets from step 4
+  are added. Check it once on a TestFlight build: sign in with Apple, delete
+  the account, and the app should be gone from Settings › your name ›
+  Sign-In & Security › Sign in with Apple.
 - ~~**Official Google and Facebook button artwork.**~~ **Done:** each button
   now carries its brand's own logo and colours (`components/BrandLogos.tsx`):
   Google's light button with the four-colour G in Roboto Medium, Facebook

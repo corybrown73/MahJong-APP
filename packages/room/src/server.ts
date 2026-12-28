@@ -18,6 +18,7 @@ import {
   type PlayerReport,
   type ReportReason,
 } from './moderation.js';
+import { APPLE_CODE_MAX, type AppleRevokeResult } from './apple.js';
 import { cleanName } from './names.js';
 import { DEFAULT_LOOK } from './types.js';
 import type { Look, PlayerId, PointsAward, Room, RoomCommand, RoomKind, RoomView } from './types.js';
@@ -74,6 +75,12 @@ export interface RoomAuth {
   verify(token: string): Promise<AccountUser | null>;
   /** Delete the account itself from the auth service. */
   deleteUser?(userId: string): Promise<void>;
+  /**
+   * Revoke the person's Sign in with Apple tokens, from a fresh authorization
+   * code the iPhone app got by asking Apple to confirm the deletion (see
+   * apple.ts). Never throws. Absent: nothing to revoke with.
+   */
+  revokeApple?(authorizationCode: string): Promise<AppleRevokeResult>;
   /**
    * The store entitlements (tile sets) a store customer owns — from
    * RevenueCat. The customer is the account id for a signed-in player, or the
@@ -134,6 +141,11 @@ export type RoomRequest = {
   guestId?: string;
   /** Signed in: delete the account and everything kept about it. */
   deleteAccount?: boolean;
+  /**
+   * With deleteAccount, for an account that signs in with Apple: a fresh
+   * authorization code from Apple, so the server can revoke the app's access.
+   */
+  appleAuthorizationCode?: string;
   /** Block whoever sits in `seat` at table `code`. */
   block?: { code?: string; seat?: number };
   /** Undo a block, by the `ref` that `blocks` listed. */
@@ -245,9 +257,20 @@ export async function handleRoomRequest(
 
   if (request.deleteAccount) {
     if (!account) return reply(401, { ok: false, error: 'sign in first' });
+    // Apple first, while the account still exists: if anything below fails,
+    // the person can simply try again.
+    let appleRevoked: boolean | undefined;
+    const code = request.appleAuthorizationCode;
+    if (typeof code === 'string' && code.length > 0 && code.length <= APPLE_CODE_MAX) {
+      const result = await (auth?.revokeApple?.(code) ?? Promise.resolve('not-configured' as const)).catch(
+        () => 'failed' as const,
+      );
+      appleRevoked = result === 'revoked';
+    }
     await store.forgetPlayer(playerId);
     await auth?.deleteUser?.(account.id);
-    return reply(200, { ok: true, deleted: true });
+    if (appleRevoked === undefined) return reply(200, { ok: true, deleted: true });
+    return reply(200, { ok: true, deleted: true, appleRevoked });
   }
 
   if (request.leaderboard) {

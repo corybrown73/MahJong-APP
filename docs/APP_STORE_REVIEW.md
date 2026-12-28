@@ -135,9 +135,11 @@ How this review was done:
    - Player ids still never reach another player's phone, and player ids
      are restricted to plain characters so none can alter a database query.
    - Tested in a four-player browser run and covered by 12 server tests.
-7. **Revoke Apple's sign-in tokens** when an account is deleted (5.1.1(v)).
-   This needs the Apple key from SIGN_IN_SETUP.md step 4.
-8. **Official Google and Facebook artwork** on the sign-in buttons.
+7. ~~**Revoke Apple's sign-in tokens** when an account is deleted (5.1.1(v)).~~
+   **Done in code:** Apple confirms on iPhone, and the server revokes before
+   deleting. It goes live once the `APPLE_*` secrets from SIGN_IN_SETUP.md
+   step 4 are added.
+8. ~~**Official Google and Facebook artwork** on the sign-in buttons.~~ **Done.**
 
 ### Invites: links open the web version, not the app
 An invite is a web link (`…/join?code=ABC123`). For a friend **without** the

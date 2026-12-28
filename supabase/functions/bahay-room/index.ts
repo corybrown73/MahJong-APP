@@ -12,7 +12,7 @@
 
 // @ts-expect-error — resolved by Deno at deploy time.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { handleRoomRequest, ROOM_TTL_MS } from './_room.js';
+import { appleKeyFrom, handleRoomRequest, revokeAppleAuthorization, ROOM_TTL_MS } from './_room.js';
 
 declare const Deno: {
   env: { get(key: string): string | undefined };
@@ -270,6 +270,20 @@ const auth = {
   async deleteUser(userId: string) {
     const { error } = await db.auth.admin.deleteUser(userId);
     if (error) throw new Error(error.message);
+  },
+
+  /**
+   * End Sign in with Apple for an account being deleted, as Apple requires
+   * (TN3194). Uses the Sign in with Apple key from the function's secrets:
+   * APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY (the .p8 file) and,
+   * optionally, APPLE_BUNDLE_ID. Without them nothing is revoked, and the
+   * app tells the person how to remove it from their Apple ID themselves.
+   */
+  async revokeApple(authorizationCode: string) {
+    const key = appleKeyFrom((name) => Deno.env.get(name));
+    const result = await revokeAppleAuthorization(key, authorizationCode);
+    if (result !== 'revoked') console.warn(`Sign in with Apple not revoked: ${result}`);
+    return result;
   },
 
   /**

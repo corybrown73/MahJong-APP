@@ -147,6 +147,73 @@ describe('deleting an account', () => {
     const reply = await s.call({ deleteAccount: true, playerId: 'p-device' });
     expect(reply.status).toBe(401);
   });
+
+  it('revokes Sign in with Apple first when the app sends a fresh Apple code', async () => {
+    const order: string[] = [];
+    const auth: RoomAuth = {
+      ...fakeAuth(),
+      async revokeApple(code) {
+        order.push(`revoke ${code}`);
+        return 'revoked';
+      },
+      async deleteUser(userId) {
+        order.push(`delete ${userId}`);
+      },
+    };
+    const s = server(auth);
+    const reply = await s.call({
+      deleteAccount: true,
+      accessToken: 'good:abc:Ana',
+      appleAuthorizationCode: 'c-1',
+    });
+    expect(reply.body).toEqual({ ok: true, deleted: true, appleRevoked: true });
+    expect(order).toEqual(['revoke c-1', 'delete abc']);
+  });
+
+  it('still deletes the account when Apple cannot revoke, and says so', async () => {
+    for (const outcome of ['failed', 'not-configured'] as const) {
+      const auth = { ...fakeAuth(), revokeApple: async () => outcome };
+      const s = server(auth);
+      const reply = await s.call({
+        deleteAccount: true,
+        accessToken: 'good:abc:Ana',
+        appleAuthorizationCode: 'c-1',
+      });
+      expect(reply.body).toEqual({ ok: true, deleted: true, appleRevoked: false });
+      expect(auth.deleted).toEqual(['abc']);
+    }
+    // A revoker that breaks its promise, and a server with no revoker at all.
+    for (const auth of [
+      { ...fakeAuth(), revokeApple: async (): Promise<never> => Promise.reject(new Error('boom')) },
+      fakeAuth(),
+    ]) {
+      const s = server(auth);
+      const reply = await s.call({
+        deleteAccount: true,
+        accessToken: 'good:abc:Ana',
+        appleAuthorizationCode: 'c-1',
+      });
+      expect(reply.body).toEqual({ ok: true, deleted: true, appleRevoked: false });
+    }
+  });
+
+  it('asks Apple nothing without a code, or with one that cannot be real', async () => {
+    const asked: string[] = [];
+    const auth = {
+      ...fakeAuth(),
+      revokeApple: async (code: string) => (asked.push(code), 'revoked' as const),
+    };
+    const s = server(auth);
+    await s.call({ deleteAccount: true, accessToken: 'good:abc:Ana' });
+    await s.call({ deleteAccount: true, accessToken: 'good:def:Bo', appleAuthorizationCode: 42 });
+    await s.call({
+      deleteAccount: true,
+      accessToken: 'good:ghi:Cy',
+      appleAuthorizationCode: 'x'.repeat(5000),
+    });
+    expect(asked).toEqual([]);
+    expect(auth.deleted).toEqual(['abc', 'def', 'ghi']);
+  });
 });
 
 describe('names', () => {
