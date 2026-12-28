@@ -325,7 +325,7 @@ at a few hundred monthly players who buy.
 - [ ] Name (30 characters max): e.g. "Mahj with Friends: Mahjong". Subtitle
       (30): "16-tile mahjong with friends". Keywords (100 characters).
 - [ ] Category: Games → Board. Secondary: Games → Card.
-- [ ] Privacy policy URL, support URL, support email (all required).
+- [ ] Privacy policy URL (drafted: `privacy.html`), support URL, support email (all required).
 - [ ] App Privacy answers: name, email, user id, gameplay data, purchases.
       **No tracking** (that's why we skip the Facebook SDK).
 - [ ] Age rating questionnaire: answer honestly. With no purchasable
@@ -421,8 +421,10 @@ $1,500 one-time, depending on the LLC and trademark route.
     privacy policy URL and a data-deletion URL.
 11. **RevenueCat** account. In App Store Connect: the Paid Apps agreement,
     banking and tax forms.
-12. **Privacy policy, terms and a support email.** A generator is fine to
-    start with; I can draft the parts specific to this game.
+12. **Privacy policy, terms and a support email.** The privacy policy is
+    drafted (`apps/mobile/public/privacy.html`; see APP_STORE_REVIEW.md).
+    Terms of use are optional for a game like this: Apple's standard EULA
+    applies unless you provide your own.
 13. **A real iPhone** for TestFlight, and ideally an older one for speed
     testing.
 

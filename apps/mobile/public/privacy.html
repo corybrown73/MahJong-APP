@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Mahj with Friends</title>
+<meta name="description" content="What Mahj with Friends collects, why, who it is shared with, and how to delete it.">
+<!--
+  The privacy policy linked from the App Store, Google Play and the app.
+  A plain page on purpose: it loads nothing from anywhere else (no fonts,
+  no scripts, no trackers), so reading it shares nothing.
+
+  The support email and operator placeholders (in double braces) are filled
+  in by scripts/build-web.mjs from EXPO_PUBLIC_SUPPORT_EMAIL and
+  PRIVACY_OPERATOR.
+
+  Keep it true: if the app starts collecting something new, add it here and
+  to the App Privacy answers in store/listing.md before it ships.
+-->
+<style>
+  :root {
+    --bg: #F7F1E6;
+    --surface: #FFFDF8;
+    --text: #2A211B;
+    --muted: #6E6158;
+    --accent: #8A5A12;
+    --rule: rgba(42, 33, 27, 0.14);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0C0907;
+      --surface: #17110D;
+      --text: #F4EEE3;
+      --muted: #B5A897;
+      --accent: #D9B26B;
+      --rule: rgba(244, 238, 227, 0.14);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 20px 72px; }
+  .kicker {
+    color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; margin: 0 0 8px;
+  }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 36px; margin: 0 0 12px; }
+  h2 { font-size: 23px; margin: 44px 0 10px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 17px; margin: 22px 0 4px; }
+  p, ul { margin: 0 0 14px; }
+  ul { padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  .meta { color: var(--muted); font-size: 15px; }
+  .summary {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 14px;
+    padding: 18px 20px 6px; margin: 28px 0 8px;
+  }
+  .summary h2 { border: 0; margin: 0 0 10px; padding: 0; font-size: 20px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 18px; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--rule); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+  nav ol { columns: 2; column-gap: 28px; padding-left: 22px; font-size: 15px; }
+  @media (max-width: 520px) {
+    main { padding-top: 32px; }
+    h1 { font-size: 30px; }
+    nav ol { columns: 1; }
+    table, thead, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    td { border: 0; padding: 0 0 4px; }
+    td:first-child { font-weight: 600; padding-top: 12px; }
+    tr { border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Mahj with Friends</p>
+  <h1>Privacy policy</h1>
+  <p class="meta">Effective 28 December 2026</p>
+
+  <p>Mahj with Friends is a mahjong game you can play in a web browser and on iPhone, iPad and Android.
+  It is run by {{OPERATOR}} (“we”, “us”). This policy explains what the game collects, why, who else
+  handles it, and how you can see or delete it.</p>
+
+  <section class="summary" aria-labelledby="short">
+    <h2 id="short">The short version</h2>
+    <ul>
+      <li>You can play without an account. As a guest, the game knows you only by a random id it makes on your device.</li>
+      <li>If you sign in, we keep your name, your email address and your points so they follow you to other devices.</li>
+      <li>No ads, no analytics and no tracking. We don’t sell your information or use it to advertise to you.</li>
+      <li>Apple and Google handle payments. We never see your card details.</li>
+      <li>You can delete your account in the app at any time: Account › Delete account.</li>
+    </ul>
+  </section>
+
+  <nav aria-label="Contents">
+    <ol>
+      <li><a href="#collect">What we collect</a></li>
+      <li><a href="#device">What stays on your device</a></li>
+      <li><a href="#use">How we use it</a></li>
+      <li><a href="#see">What other players see</a></li>
+      <li><a href="#share">Who else handles it</a></li>
+      <li><a href="#keep">How long we keep it</a></li>
+      <li><a href="#delete">Deleting your data</a></li>
+      <li><a href="#rights">Your rights</a></li>
+      <li><a href="#children">Children</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#changes">Changes</a></li>
+      <li><a href="#contact">Contact us</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="collect">1. What we collect</h2>
+
+  <h3>When you play online, signed in or not</h3>
+  <ul>
+    <li><strong>A player id.</strong> A random code the game creates on your device, so a table knows which seat is yours. It isn’t linked to your name, phone number or device identifiers.</li>
+    <li><strong>The name you play under.</strong> You choose it. Names are checked against a list of offensive words.</li>
+    <li><strong>Game data.</strong> The tables you sit at, the moves you make and the results, so the game can run. Your points, hands played and hands won, for the leaderboard.</li>
+    <li><strong>Safety records.</strong> Players you block, and reports you make about other players, including the reason and any details you type. Reports others make about you.</li>
+  </ul>
+
+  <h3>When you sign in</h3>
+  <p>Signing in is optional. If you sign in with Apple, Google, Facebook or an email code, we receive from
+  that service your <strong>name</strong>, your <strong>email address</strong> and an account id. Google
+  and Facebook may also send a link to your profile picture; we don’t use or show it. If you use Sign in
+  with Apple and choose “Hide My Email”, we only see the private relay address Apple gives us.</p>
+
+  <h3>When you buy something</h3>
+  <p>Tile sets, felts and table finishes are bought through the App Store or Google Play, who take the
+  payment. We receive a record of <strong>what you bought</strong> and when, so it shows up on your other
+  devices. We never receive your card or bank details.</p>
+
+  <h3>What we don’t collect</h3>
+  <p>No location, contacts, photos, camera, microphone or advertising identifiers. No chat: players can’t
+  send each other messages.</p>
+
+  <h2 id="device">2. What stays on your device</h2>
+  <p>Your settings, your solo-game statistics, a game in progress and your player id are saved on your
+  device (or in your browser’s storage) and are not sent to us, except your player id when you play online.
+  Games against the computer happen entirely on your device. Deleting the app, or clearing your browser’s
+  site data, removes all of this.</p>
+
+  <h2 id="use">3. How we use it</h2>
+  <ul>
+    <li>To run the game: seat you at tables, deal hands, keep score and show the leaderboard.</li>
+    <li>To keep your points and purchases with your account on every device.</li>
+    <li>To keep players safe: honour blocks, review reports, and hide names that break the rules.</li>
+    <li>To answer you when you write to us.</li>
+  </ul>
+  <p>If you are in the European Economic Area or the United Kingdom: we use your information because we
+  need it to provide the game you asked for, and, for safety records, because of our legitimate interest
+  in keeping the game safe and fair.</p>
+
+  <h2 id="see">4. What other players see</h2>
+  <p>Other players at your table see the name you play under, your seat, your points at the table and the
+  tile set you use. The leaderboard shows the names and points of top players. Other players never see
+  your email address, your account id or your player id. If you block someone, they aren’t told.</p>
+
+  <h2 id="share">5. Who else handles it</h2>
+  <p>We use a few companies to run the game. They handle your information only to provide their service to us.</p>
+  <table>
+    <thead><tr><th>Company</th><th>What they do</th><th>What they handle</th></tr></thead>
+    <tbody>
+      <tr><td>Supabase</td><td>Hosts our database, game server and sign-in.</td><td>Everything in section 1 except purchase records. Sends email sign-in codes.</td></tr>
+      <tr><td>RevenueCat</td><td>Keeps track of purchases across devices.</td><td>Your account id or an anonymous id, what you bought, and basic device details such as platform and app version.</td></tr>
+      <tr><td>Apple and Google</td><td>App stores, payments, and Sign in with Apple and Google.</td><td>Payments under their own privacy policies. Sign-in if you choose them.</td></tr>
+      <tr><td>Meta (Facebook)</td><td>Sign in with Facebook, only if you choose it.</td><td>The sign-in itself. The game contains no Facebook tracking code.</td></tr>
+      <tr><td>GitHub</td><td>Hosts the website and the browser version.</td><td>Standard web server logs, such as IP addresses.</td></tr>
+    </tbody>
+  </table>
+  <p>These companies may process information in the United States and other countries. We don’t sell
+  your personal information, and we don’t share it for advertising. We would disclose it only if the law
+  required us to, or to protect players from harm.</p>
+
+  <h2 id="keep">6. How long we keep it</h2>
+  <ul>
+    <li><strong>Tables:</strong> deleted about a day after the table was last used.</li>
+    <li><strong>Your account, points and purchase records:</strong> until you delete your account.</li>
+    <li><strong>Guest points:</strong> kept with your player id so you don’t lose them. When you sign in, they move into your account, and go when it does.</li>
+    <li><strong>Blocks:</strong> until you unblock the player or delete your account.</li>
+    <li><strong>Reports:</strong> kept for safety. If you delete your account, reports you made stay but no longer say who made them.</li>
+    <li><strong>Server logs</strong> kept by our hosting providers: for a short time, under their own policies.</li>
+  </ul>
+
+  <h2 id="delete">7. Deleting your data</h2>
+  <p>In the app, go to <strong>Account › Delete account</strong>. This deletes your account, your points
+  and your blocks straight away. If you signed in with Apple, it also removes Mahj with Friends from your
+  Apple ID; if that step can’t be completed, the app tells you how to do it yourself in Settings.</p>
+  <p>Playing as a guest, you can sign in and then delete the account: your guest points move into the
+  account when you sign in, and are deleted with it. Purchases are recorded by the App Store or Google
+  Play and stay in your purchase history there. For anything else, write to us at the address below.</p>
+
+  <h2 id="rights">8. Your rights</h2>
+  <p>Wherever you live, you can ask us for a copy of the information we hold about you, ask us to correct
+  it, or ask us to delete it. Write to us and we’ll reply within 30 days. In the EEA and the UK you can
+  also object to how we use your information and complain to your local data protection authority. In
+  California and other US states with privacy laws, you have the right to know, to delete and to correct,
+  and we will not treat you differently for using them. We don’t sell or share personal information as
+  those laws define it.</p>
+
+  <h2 id="children">9. Children</h2>
+  <p>Mahj with Friends is a general-audience game and is not directed at children under 13. We don’t
+  knowingly collect personal information from children under 13. If you think a child has given us
+  information, write to us and we’ll delete it.</p>
+
+  <h2 id="security">10. Security</h2>
+  <p>Everything sent between the game and our server is encrypted. Our database can’t be read directly
+  from the app: only our game server can reach it. No system is perfectly secure, but we work to keep your
+  information safe and to collect as little of it as we can.</p>
+
+  <h2 id="changes">11. Changes to this policy</h2>
+  <p>If we change this policy, we’ll update the date at the top. If a change is significant, we’ll also
+  let you know in the app.</p>
+
+  <h2 id="contact">12. Contact us</h2>
+  <p>Questions, requests or concerns: <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>.</p>
+</main>
+</body>
+</html>

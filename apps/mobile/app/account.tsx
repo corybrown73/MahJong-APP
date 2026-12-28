@@ -31,6 +31,7 @@ import { getIdentity } from '../lib/identity';
 import { fetchLeaderboard, onlinePlayAvailable, type Leaderboard } from '../lib/supabaseTransport';
 import { useAccount } from '../store/account';
 import { AppleLogo, FacebookLogo, GoogleLogo } from '../components/BrandLogos';
+import { PrivacyLink } from '../components/PrivacyLink';
 
 const METHOD_NAMES: Record<string, string> = {
   apple: 'Apple',
@@ -184,6 +185,8 @@ function SignIn() {
           {error}
         </Text>
       ) : null}
+
+      <PrivacyLink />
     </>
   );
 }
@@ -356,6 +359,8 @@ function SignedIn() {
           {error}
         </Text>
       ) : null}
+
+      <PrivacyLink />
     </>
   );
 }

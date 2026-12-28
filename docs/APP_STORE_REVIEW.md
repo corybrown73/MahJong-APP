@@ -103,6 +103,14 @@ How this review was done:
    App Store Connect). The email also goes in the app's Help & safety page:
    set it as the EAS variable `EXPO_PUBLIC_SUPPORT_EMAIL`. Production builds
    stop without it.
+   - **Privacy policy: drafted** in `apps/mobile/public/privacy.html`, served
+     at `https://corybrown73.github.io/MahJong-APP/privacy.html` and linked
+     from Account and Help & safety. Before it goes live, add two GitHub
+     repository variables (Settings › Secrets and variables › Actions ›
+     Variables): `EXPO_PUBLIC_SUPPORT_EMAIL` and `PRIVACY_OPERATOR` (your
+     name or company). Until then the page shows brackets in their place.
+     It isn't legal advice: have it read over once, especially if you form
+     an LLC.
    - Then **read new reports at least daily.** Apple expects a timely
      response. They're in Supabase → Table Editor → `bahay_reports`; the
      newest are at the top when sorted by `created_at`.

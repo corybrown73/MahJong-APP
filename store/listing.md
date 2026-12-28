@@ -3,8 +3,8 @@
 Copy for App Store Connect and Google Play, ready to paste. Each box shows
 its limit in brackets, and every one is within it.
 
-Before you paste, fill in the three placeholders: `[support email]`,
-`[privacy policy URL]` and `[your name or company]`. Name only the sign-in
+Before you paste, fill in the two placeholders: `[support email]` and
+`[your name or company]`. Name only the sign-in
 options that are actually turned on at launch (see `docs/SIGN_IN_SETUP.md`).
 
 ---
@@ -102,7 +102,7 @@ Welcome to the table! Our first release has private tables with invite links, op
 | Secondary category | Games › Card |
 | Support URL | `https://corybrown73.github.io/MahJong-APP/`, or your own site once you have one |
 | Marketing URL (optional) | Same as the support URL |
-| Privacy policy URL | `[privacy policy URL]` (required) |
+| Privacy policy URL | `https://corybrown73.github.io/MahJong-APP/privacy.html` (from `apps/mobile/public/privacy.html`) |
 | Copyright | `2026 [your name or company]` |
 | Price | Free, with in-app purchases |
 
@@ -117,6 +117,29 @@ does today:
   are filtered, players can block and report each other, and a name
   reported by three players is hidden.
 - **Unrestricted web access:** no.
+
+### App Privacy
+
+App Store Connect › App Privacy. These answers match the privacy policy;
+if one changes, change the other.
+
+**Do you or your third-party partners collect data from this app?** Yes.
+
+| Data type | Collected | Linked to the user | Used for tracking | Purpose |
+|---|---|---|---|---|
+| Contact Info › Name | Yes (when signed in) | Yes | No | App Functionality |
+| Contact Info › Email Address | Yes (when signed in) | Yes | No | App Functionality |
+| Identifiers › User ID | Yes | Yes | No | App Functionality |
+| Purchases › Purchase History | Yes | Yes | No | App Functionality |
+| User Content › Gameplay Content | Yes (points, hands, tables) | Yes | No | App Functionality |
+| User Content › Other User Content | Yes (display name, report details) | Yes | No | App Functionality |
+
+Everything else: **not collected**. That includes location, contacts,
+browsing history, search history, diagnostics, usage data, device ID and
+advertising data.
+
+Tracking: **No**. The app has no ads, analytics or tracking code, so it
+never shows Apple's tracking prompt.
 
 ### In-app purchases
 
@@ -194,3 +217,20 @@ Use the App Store description above as it is.
 | Contains ads | No |
 | In-app purchases | Yes |
 | Content rating | Answer the IARC questionnaire the same way as Apple's (no gambling, no chat, player names only) |
+| Privacy policy | Same URL as the App Store |
+| Account deletion URL | `https://corybrown73.github.io/MahJong-APP/privacy.html#delete` (Play asks for a web page that explains how to delete an account) |
+
+### Data safety
+
+Play Console › App content › Data safety, matching the App Privacy answers:
+
+- **Collected:** Personal info › Name, Email address, User IDs; Financial
+  info › Purchase history; App activity › Other user-generated content (display name,
+  report details), Other actions (game results). All for **App
+  functionality**, none optional except sign-in data (Name, Email), which is
+  only collected if the person signs in.
+- **Shared:** No. Service providers that process data for you (Supabase,
+  RevenueCat) don't count as sharing.
+- **Encrypted in transit:** Yes.
+- **Users can request deletion:** Yes, in the app (Account › Delete account),
+  and by email.

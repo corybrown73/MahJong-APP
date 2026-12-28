@@ -222,6 +222,10 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ needs.room.outputs.url || vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ needs.room.outputs.anon_key || vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
           EXPO_PUBLIC_ROOM_URL: ${{ vars.EXPO_PUBLIC_ROOM_URL }}
+          # Repository variables (not secrets): shown on the privacy policy
+          # page and in Help & safety.
+          EXPO_PUBLIC_SUPPORT_EMAIL: ${{ vars.EXPO_PUBLIC_SUPPORT_EMAIL }}
+          PRIVACY_OPERATOR: ${{ vars.PRIVACY_OPERATOR }}
         run: pnpm build:web
 
       - uses: actions/upload-pages-artifact@v3

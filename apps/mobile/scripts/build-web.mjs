@@ -8,7 +8,7 @@
 // paths instead, so the same page goes there too. .nojekyll stops Pages from
 // dropping the _expo/ folder, which Jekyll treats as private.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,5 +27,21 @@ if (!existsSync(join(out, 'index.html'))) {
   process.exit(1);
 }
 copyFileSync(join(out, 'index.html'), join(out, '404.html'));
+
+// The privacy policy names who runs the game and how to reach them. Until
+// those are set (EXPO_PUBLIC_SUPPORT_EMAIL, PRIVACY_OPERATOR), the page says
+// so in brackets rather than going out with a wrong address.
+const privacy = join(out, 'privacy.html');
+if (existsSync(privacy)) {
+  const email = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim() || '[support email]';
+  const operator = process.env.PRIVACY_OPERATOR?.trim() || '[your name or company]';
+  const html = readFileSync(privacy, 'utf8')
+    .replaceAll('{{SUPPORT_EMAIL}}', email.replace(/[<>"&]/g, ''))
+    .replaceAll('{{OPERATOR}}', operator.replace(/[<>&]/g, ''));
+  writeFileSync(privacy, html);
+  if (email.startsWith('[') || operator.startsWith('[')) {
+    console.warn('privacy.html: set EXPO_PUBLIC_SUPPORT_EMAIL and PRIVACY_OPERATOR to fill in the contact details.');
+  }
+}
 writeFileSync(join(out, '.nojekyll'), '');
 console.log(`\nBrowser build ready in ${out}${process.env.EXPO_BASE_URL ? ` (base ${process.env.EXPO_BASE_URL})` : ''}`);

@@ -21,6 +21,12 @@ export const DEV_AUTH = process.env.EXPO_PUBLIC_DEV_AUTH === '1';
  */
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '';
 /**
+ * The privacy policy (public/privacy.html), on the website. The stores link
+ * to the same address. Override it once the site has its own domain.
+ */
+export const PRIVACY_URL =
+  process.env.EXPO_PUBLIC_PRIVACY_URL ?? 'https://corybrown73.github.io/MahJong-APP/privacy.html';
+/**
  * RevenueCat public SDK keys (Project settings → API keys), one per store.
  * Public by design: they can only read and make purchases for this app.
  */

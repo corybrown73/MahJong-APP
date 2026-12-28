@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { BackLink, Body, Button, Card, Heading, Muted, Screen, Term, usePalette } from '../components/ui';
 import { fontSize, type } from '../theme/tokens';
 import { SUPPORT_EMAIL } from '../lib/config';
+import { PrivacyLink } from '../components/PrivacyLink';
 
 export default function SafetyScreen() {
   const palette = usePalette();
@@ -64,6 +65,15 @@ export default function SafetyScreen() {
         ) : (
           <Muted>Use Report at the table to reach us.</Muted>
         )}
+      </Card>
+
+      <Card>
+        <Term>Your privacy</Term>
+        <Body>
+          No ads and no tracking. Signed in, we keep your name, email and points so they follow you; delete
+          your account and they go.
+        </Body>
+        <PrivacyLink label="Read the privacy policy" align="left" />
       </Card>
     </Screen>
   );
