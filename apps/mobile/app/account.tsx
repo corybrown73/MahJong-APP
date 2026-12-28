@@ -12,13 +12,25 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { BackLink, Body, Button, Card, Divider, Heading, Muted, Screen, Term, usePalette } from '../components/ui';
+import {
+  BackLink,
+  Body,
+  Button,
+  Card,
+  Divider,
+  Heading,
+  Muted,
+  Screen,
+  Term,
+  usePalette,
+} from '../components/ui';
 import { fontSize, radius, space, type } from '../theme/tokens';
 import { nativeAppleAvailable, signInAvailable, type Provider } from '../lib/auth';
 import { DEV_AUTH } from '../lib/config';
 import { getIdentity } from '../lib/identity';
 import { fetchLeaderboard, onlinePlayAvailable, type Leaderboard } from '../lib/supabaseTransport';
 import { useAccount } from '../store/account';
+import { AppleLogo, FacebookLogo, GoogleLogo } from '../components/BrandLogos';
 
 const METHOD_NAMES: Record<string, string> = {
   apple: 'Apple',
@@ -86,8 +98,8 @@ function SignIn() {
     <>
       <Heading kicker="Your account" title="Save your progress" />
       <Body>
-        Sign in to keep your points on every phone and in the browser. Nothing changes until you do — you
-        can keep playing as a guest, and the points you have earned come with you.
+        Sign in to keep your points on every phone and in the browser. Nothing changes until you do — you can
+        keep playing as a guest, and the points you have earned come with you.
       </Body>
       {DEV_AUTH ? (
         <Muted style={{ fontSize: fontSize.small }}>
@@ -105,15 +117,10 @@ function SignIn() {
             onPress={go('apple')}
           />
         ) : (
-          <ProviderButton label="Continue with Apple" glyph="" busy={busy === 'apple'} onPress={go('apple')} />
+          <ProviderButton brand="apple" busy={busy === 'apple'} onPress={go('apple')} />
         )}
-        <ProviderButton label="Continue with Google" glyph="G" busy={busy === 'google'} onPress={go('google')} />
-        <ProviderButton
-          label="Continue with Facebook"
-          glyph="f"
-          busy={busy === 'facebook'}
-          onPress={go('facebook')}
-        />
+        <ProviderButton brand="google" busy={busy === 'google'} onPress={go('google')} />
+        <ProviderButton brand="facebook" busy={busy === 'facebook'} onPress={go('facebook')} />
       </View>
 
       <Divider />
@@ -175,35 +182,78 @@ function SignIn() {
   );
 }
 
+/** The device's own typeface: San Francisco on Apple devices, Roboto on Android, Segoe on Windows. */
+const SYSTEM_FONT = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  default: undefined,
+});
+
+/**
+ * Each provider's button in its own brand's colours, as the brand guides ask:
+ *
+ * - Apple (web and Android only; iPhone uses the system button above): the
+ *   white style, black logo and text, matching the iPhone button.
+ * - Google: the light theme. White, a #747775 outline, #1F1F1F text in Roboto
+ *   Medium, and the four-colour G.
+ * - Facebook: Facebook blue with a white logo and white text.
+ *
+ * All three are the same size and shape, so none looks more important than
+ * Sign in with Apple (App Store guideline 4.8).
+ */
+const BRANDS = {
+  apple: {
+    label: 'Continue with Apple',
+    background: '#FFFFFF',
+    pressed: '#E8E8ED',
+    border: '#FFFFFF',
+    text: '#000000',
+    font: { fontFamily: SYSTEM_FONT, fontWeight: '500' as const, fontSize: 19 },
+    logo: <AppleLogo size={20} color="#000000" />,
+  },
+  google: {
+    label: 'Continue with Google',
+    background: '#FFFFFF',
+    pressed: '#ECECEC',
+    border: '#747775',
+    text: '#1F1F1F',
+    font: { fontFamily: 'Roboto_500Medium', fontSize: 16 },
+    logo: <GoogleLogo size={20} />,
+  },
+  facebook: {
+    label: 'Continue with Facebook',
+    background: '#1877F2',
+    pressed: '#166FE5',
+    border: '#1877F2',
+    text: '#FFFFFF',
+    font: { fontFamily: SYSTEM_FONT, fontWeight: '600' as const, fontSize: 17 },
+    logo: <FacebookLogo size={22} />,
+  },
+};
+
 function ProviderButton({
-  label,
-  glyph,
+  brand,
   busy,
   onPress,
 }: {
-  label: string;
-  glyph: string;
+  brand: keyof typeof BRANDS;
   busy: boolean;
   onPress: () => void;
 }) {
-  const palette = usePalette();
+  const look = BRANDS[brand];
   return (
     <Pressable
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={look.label}
       accessibilityState={{ busy }}
       style={({ pressed }) => [
         styles.provider,
-        {
-          borderColor: 'rgba(244,238,227,0.28)',
-          backgroundColor: pressed ? 'rgba(255,236,214,0.12)' : 'rgba(255,236,214,0.05)',
-        },
+        { borderColor: look.border, backgroundColor: pressed ? look.pressed : look.background },
       ]}
     >
-      <Text style={[styles.providerGlyph, { color: palette.capiz }]}>{glyph}</Text>
-      <Text style={[styles.providerLabel, { color: palette.capiz }]}>{busy ? 'Opening…' : label}</Text>
+      {look.logo}
+      <Text style={[look.font, { color: look.text }]}>{busy ? 'Opening…' : look.label}</Text>
     </Pressable>
   );
 }
@@ -218,7 +268,9 @@ function SignedIn() {
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    void getIdentity().then((identity) => setName(identity.name === 'Player' ? (account?.name ?? '') : identity.name));
+    void getIdentity().then((identity) =>
+      setName(identity.name === 'Player' ? (account?.name ?? '') : identity.name),
+    );
     if (onlinePlayAvailable()) {
       void getIdentity()
         .then((identity) => fetchLeaderboard(identity.playerId))
@@ -310,15 +362,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.sm,
+    gap: 10,
   },
-  providerGlyph: {
-    fontFamily: Platform.select({ ios: undefined, default: type.label }),
-    fontSize: 18,
-    width: 20,
-    textAlign: 'center',
-  },
-  providerLabel: { fontFamily: type.label, fontSize: fontSize.body, letterSpacing: 0.3 },
   code: { fontSize: fontSize.large, letterSpacing: 8, textAlign: 'center' },
   error: { fontFamily: type.bodyMedium, fontSize: fontSize.small, textAlign: 'center' },
 });

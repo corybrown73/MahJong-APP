@@ -135,6 +135,9 @@ Every sign-in button then signs in a test account instantly. Never set
   with Apple ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
   It needs the Apple key from step 4 stored as an edge-function secret, so
   it comes after that key exists.
-- **Official Google and Facebook button artwork.** Both brands have logo
-  rules. The current buttons use plain lettering.
+- ~~**Official Google and Facebook button artwork.**~~ **Done:** each button
+  now carries its brand's own logo and colours (`components/BrandLogos.tsx`):
+  Google's light button with the four-colour G in Roboto Medium, Facebook
+  blue with the white f, and on the web and Android a white Apple button that
+  matches the iPhone's system one.
 - Tile sets owned per account (comes with purchases).

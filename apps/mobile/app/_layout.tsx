@@ -11,6 +11,8 @@ import {
   Fraunces_700Bold,
 } from '@expo-google-fonts/fraunces';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+// Only for the Sign in with Google button, whose guidelines ask for Roboto Medium.
+import { Roboto_500Medium } from '@expo-google-fonts/roboto/500Medium';
 import { colors } from '../theme/tokens';
 import { useSettings } from '../store/settings';
 import { useStats } from '../store/stats';
@@ -26,6 +28,7 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    Roboto_500Medium,
   });
 
   const hydrateSettings = useSettings((s) => s.hydrate);
@@ -70,7 +73,16 @@ export default function RootLayout() {
  */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.night,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 32,
+        gap: 16,
+      }}
+    >
       <Text style={{ color: colors.capiz, fontSize: 24, fontWeight: '700', textAlign: 'center' }}>
         Something went wrong
       </Text>
