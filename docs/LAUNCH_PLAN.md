@@ -321,6 +321,7 @@ at a few hundred monthly players who buy.
       Composer.
 
 **App Store Connect**
+- [ ] Listing copy, ready to paste: `store/listing.md`.
 - [ ] Name (30 characters max): e.g. "Mahj with Friends: Mahjong". Subtitle
       (30): "16-tile mahjong with friends". Keywords (100 characters).
 - [ ] Category: Games → Board. Secondary: Games → Card.
