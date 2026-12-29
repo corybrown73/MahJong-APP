@@ -170,7 +170,7 @@ export type RoomResponse = {
     | { ok: true; code?: string; view: RoomView; error?: string }
     | { ok: true; leaderboard: Leaderboard }
     | { ok: true; claimed: true }
-    | { ok: true; deleted: true }
+    | { ok: true; deleted: true; appleRevoked?: boolean }
     | { ok: true; blocked: true; view: RoomView }
     | { ok: true; unblocked: true }
     | { ok: true; blocks: BlockedPlayer[] }
