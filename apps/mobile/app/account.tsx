@@ -26,7 +26,7 @@ import {
 } from '../components/ui';
 import { fontSize, radius, space, type } from '../theme/tokens';
 import { nativeAppleAvailable, signInAvailable, type Provider } from '../lib/auth';
-import { DEV_AUTH } from '../lib/config';
+import { DEV_AUTH, SIGN_IN_PROVIDERS } from '../lib/config';
 import { getIdentity } from '../lib/identity';
 import { fetchLeaderboard, onlinePlayAvailable, type Leaderboard } from '../lib/supabaseTransport';
 import { useAccount } from '../store/account';
@@ -115,7 +115,7 @@ function SignIn() {
       ) : null}
 
       <View style={{ gap: space.md }}>
-        {nativeApple ? (
+        {!SIGN_IN_PROVIDERS.includes('apple') ? null : nativeApple ? (
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
@@ -126,8 +126,12 @@ function SignIn() {
         ) : (
           <ProviderButton brand="apple" busy={busy === 'apple'} onPress={go('apple')} />
         )}
-        <ProviderButton brand="google" busy={busy === 'google'} onPress={go('google')} />
-        <ProviderButton brand="facebook" busy={busy === 'facebook'} onPress={go('facebook')} />
+        {SIGN_IN_PROVIDERS.includes('google') ? (
+          <ProviderButton brand="google" busy={busy === 'google'} onPress={go('google')} />
+        ) : null}
+        {SIGN_IN_PROVIDERS.includes('facebook') ? (
+          <ProviderButton brand="facebook" busy={busy === 'facebook'} onPress={go('facebook')} />
+        ) : null}
       </View>
 
       <Divider />

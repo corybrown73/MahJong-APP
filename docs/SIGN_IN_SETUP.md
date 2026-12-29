@@ -114,6 +114,15 @@ request data from users with Facebook Login*:
 
 In Supabase → Providers → **Facebook**: paste the App ID and App Secret.
 
+## Showing only the providers you've switched on
+
+Every button the app shows must work, or App Review rejects it. If you
+launch with only some providers, list them in `EXPO_PUBLIC_SIGN_IN_PROVIDERS`
+(for example `apple,google`): as an EAS variable for the phone apps, and as
+a GitHub repository variable for the website. Email codes are always offered.
+An iPhone production build stops if it offers Google or Facebook without
+Apple, since Apple requires Sign in with Apple alongside them (4.8).
+
 ## Trying it before any of this
 
 Pretend accounts run entirely on one computer:

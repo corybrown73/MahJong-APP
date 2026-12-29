@@ -21,6 +21,15 @@ export const DEV_AUTH = process.env.EXPO_PUBLIC_DEV_AUTH === '1';
  */
 export const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '';
 /**
+ * The sign-in buttons to show, comma-separated: only providers switched on in
+ * Supabase, so no button leads to an error (App Review 2.1). Email codes are
+ * always offered. All three by default.
+ */
+export const SIGN_IN_PROVIDERS: string[] = String(process.env.EXPO_PUBLIC_SIGN_IN_PROVIDERS ?? 'apple,google,facebook')
+  .split(',')
+  .map((name: string) => name.trim().toLowerCase())
+  .filter(Boolean);
+/**
  * The privacy policy (public/privacy.html), on the website. The stores link
  * to the same address. Override it once the site has its own domain.
  */

@@ -226,6 +226,8 @@ jobs:
           # page and in Help & safety.
           EXPO_PUBLIC_SUPPORT_EMAIL: ${{ vars.EXPO_PUBLIC_SUPPORT_EMAIL }}
           PRIVACY_OPERATOR: ${{ vars.PRIVACY_OPERATOR }}
+          # Which sign-in buttons to show (e.g. apple,google); all three if unset.
+          EXPO_PUBLIC_SIGN_IN_PROVIDERS: ${{ vars.EXPO_PUBLIC_SIGN_IN_PROVIDERS }}
         run: pnpm build:web
 
       - uses: actions/upload-pages-artifact@v3

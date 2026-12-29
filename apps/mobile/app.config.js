@@ -12,6 +12,8 @@
 //   eas env:create --environment production --name EXPO_PUBLIC_SUPPORT_EMAIL --value <support address> --visibility plaintext
 //   eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --value appl_... --visibility plaintext
 //   eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_ANDROID_KEY --value goog_... --visibility plaintext
+// and, unless all three are switched on in Supabase, the sign-in buttons to show:
+//   eas env:create --environment production --name EXPO_PUBLIC_SIGN_IN_PROVIDERS --value apple,google --visibility plaintext
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD_PROFILE === 'production') {
     // The support address is published on Help & safety (App Review 1.2).
@@ -23,6 +25,15 @@ module.exports = ({ config }) => {
         `Production build stopped: ${missing.join(' and ')} not set. ` +
           'The store build would ship incomplete. See apps/mobile/app.config.js.',
       );
+    }
+    // App Store 4.8: an iPhone app offering Google or Facebook sign-in must
+    // offer Sign in with Apple too.
+    const providers = (process.env.EXPO_PUBLIC_SIGN_IN_PROVIDERS ?? 'apple,google,facebook')
+      .split(',')
+      .map((name) => name.trim().toLowerCase());
+    const thirdParty = providers.includes('google') || providers.includes('facebook');
+    if (process.env.EAS_BUILD_PLATFORM === 'ios' && thirdParty && !providers.includes('apple')) {
+      throw new Error('Production build stopped: Google or Facebook sign-in needs Sign in with Apple too (App Store 4.8).');
     }
     if (process.env.EXPO_PUBLIC_DEV_AUTH === '1') {
       throw new Error('Production build stopped: EXPO_PUBLIC_DEV_AUTH turns on pretend sign-in.');

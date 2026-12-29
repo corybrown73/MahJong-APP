@@ -1,6 +1,6 @@
 # App Store readiness review — December 2026
 
-**Verdict: not ready to submit yet.** The game itself is close: friends can
+**Verdict (first pass): not ready to submit yet.** See "Launch blockers" below for where it stands now. The game itself is close: friends can
 invite each other, sit down and play a full hand together, and the app
 compiles for iPhone and Android. What still stands between it and the App
 Store is mostly setup that only the owner can do, plus four features Apple
@@ -87,67 +87,97 @@ How this review was done:
 
 ---
 
-## Still to do before submitting
+## Launch blockers (checked 29 December 2026)
 
-### Blockers — you
-1. **Turn the online server on.** CI shows the deploy steps were skipped:
-   the `SUPABASE_ACCESS_TOKEN` GitHub secret still isn't set, so the live
-   site has no online play or sign-in. Restore the Supabase project (Pro
-   plan, so it doesn't pause), add the secret, and run the workflow (README,
-   "Online tables").
-2. **Apple Developer account**, then a first EAS build installed on a real
-   iPhone through TestFlight. Nothing has run on a physical phone yet. Set
-   the two Supabase values as EAS environment variables first, as
-   explained at the top of `apps/mobile/app.config.js`.
-3. **Privacy policy, support URL and a support email** (required fields in
-   App Store Connect). The email also goes in the app's Help & safety page:
-   set it as the EAS variable `EXPO_PUBLIC_SUPPORT_EMAIL`. Production builds
-   stop without it.
-   - **Privacy policy: drafted** in `apps/mobile/public/privacy.html`, served
-     at `https://corybrown73.github.io/MahJong-APP/privacy.html` and linked
-     from Account and Help & safety. Before it goes live, add two GitHub
-     repository variables (Settings › Secrets and variables › Actions ›
-     Variables): `EXPO_PUBLIC_SUPPORT_EMAIL` and `PRIVACY_OPERATOR` (your
-     name or company). Until then the page shows brackets in their place.
-     It isn't legal advice: have it read over once, especially if you form
-     an LLC.
-   - Then **read new reports at least daily.** Apple expects a timely
-     response. They're in Supabase → Table Editor → `bahay_reports`; the
-     newest are at the top when sorted by `created_at`.
-4. **Sign-in providers** switched on in their consoles
-   ([SIGN_IN_SETUP.md](SIGN_IN_SETUP.md)).
+Checked against the code, CI, the build settings and Expo's build plugins,
+not just this document. **Verdict: the app is ready to build; everything
+left is setup only you can do.**
 
-### Blockers — code (next to build)
-5. ~~**Purchases**~~ **Built (December 2026):**
-   - Each premium tile set is a one-time purchase through RevenueCat, plus
-     The Parlor Collection (all five, $6.99).
-   - Restore purchases is included.
-   - A set goes on the table only once it's owned, and "free in preview" is
-     gone.
-   - The browser sells nothing. Signed in, it shows the sets the account
-     owns.
-   - Tested end to end with a pretend store.
-   - **Still to do — you:** create the products in App Store Connect and
-     RevenueCat, and set the keys ([PURCHASES_SETUP.md](PURCHASES_SETUP.md)).
-     Production phone builds refuse to build without the store key.
-6. ~~**Report and block a player**~~ **Done (December 2026):**
-   - **Block:** tap a player's seat at the table, or their chair in the
-     lobby. Their name is hidden from you, and the matchmaker never seats
-     you together at an open table, whichever of you blocked. Unblock in
-     Settings → Blocked players.
-   - **Report:** offensive name, cheating or abuse, or something else, with
-     optional details. Every report is kept. Once 3 different players
-     report a name, it's hidden at once everywhere, including the
-     leaderboard, and its owner plays on as "Player".
-   - **Help & safety** page with the conduct rules and the contact email.
-   - Player ids still never reach another player's phone, and player ids
-     are restricted to plain characters so none can alter a database query.
-   - Tested in a four-player browser run and covered by 12 server tests.
-7. ~~**Revoke Apple's sign-in tokens** when an account is deleted (5.1.1(v)).~~
-   **Done in code:** Apple confirms on iPhone, and the server revokes before
-   deleting. It goes live once the `APPLE_*` secrets from SIGN_IN_SETUP.md
-   step 4 are added.
-8. ~~**Official Google and Facebook artwork** on the sign-in buttons.~~ **Done.**
+### Fixed in this check
+- **CI was red for two pushes**, so nothing deployed: a type error from the
+  Apple revocation change. Fixed, and `pnpm typecheck` now runs exactly what
+  CI runs, so it can't slip through again.
+- **Sign-in buttons for providers that aren't switched on would show an
+  error**, which App Review rejects (2.1). The new setting
+  `EXPO_PUBLIC_SIGN_IN_PROVIDERS` (for example `apple,google`) shows only the
+  ones that work. An iPhone production build stops if it offers Google or
+  Facebook without Apple (4.8).
+- **Version set to 1.0.0** for the first release.
+
+### Already in place
+- Account deletion in the app, plus Apple token revocation (5.1.1(v)).
+- Report, block, name filter and a contact email (1.2).
+- Restore purchases; nothing for sale but looks (3.1.1).
+- Sign in with Apple wherever Google or Facebook is offered (4.8).
+- Privacy policy page, linked from Account and Help & safety (5.1.1(i)).
+- Export compliance answered in the build (`usesNonExemptEncryption: false`).
+- App icon 1024×1024 with no transparency.
+- iPad orientations: Expo adds the four that Apple's upload check requires.
+- Crash screen; production builds refuse to ship half set up.
+- Screenshots (`store/screenshots/`) and listing copy (`store/listing.md`).
+- 296 tests and the type check pass in CI.
+
+### You: in this order
+1. **Turn on the online server.** Restore the Supabase project if it's
+   paused (the Pro plan stops it pausing), create an access token, and add it
+   as the GitHub secret `SUPABASE_ACCESS_TOKEN`. Until then there is no
+   online play or sign-in anywhere, and App Review would see a broken game.
+   It's working when CI's `room` job deploys and opens a test table.
+2. **Support email and your name** as GitHub repository *variables*:
+   `EXPO_PUBLIC_SUPPORT_EMAIL` and `PRIVACY_OPERATOR`. They fill in the
+   privacy policy page. Set the same email as an EAS variable for the app.
+   Then read new reports at least daily (Supabase › Table Editor ›
+   `bahay_reports`).
+3. **Apple Developer Program** ($99 a year). In App Store Connect: create the
+   app with bundle ID `com.mahjwithfriends.app`, and sign the **Paid Apps
+   agreement** with bank and tax details. Purchases don't work in review
+   without it.
+4. **Sign-in** ([SIGN_IN_SETUP.md](SIGN_IN_SETUP.md)): Apple, which is
+   required, and email, which works once step 1 is done. Google and Facebook
+   can wait: set `EXPO_PUBLIC_SIGN_IN_PROVIDERS` to the ones you've switched
+   on. Add the three `APPLE_*` secrets so account deletion ends Sign in with
+   Apple.
+5. **Purchases** ([PURCHASES_SETUP.md](PURCHASES_SETUP.md)): the 13 products
+   in App Store Connect and RevenueCat, the RevenueCat keys as EAS
+   variables, and the `REVENUECAT_SECRET_KEY` secret. Submit the products
+   together with the first version.
+6. **First build**: an Expo account, the EAS variables listed at the top of
+   `apps/mobile/app.config.js`, then
+   `eas build --platform ios --profile production` and TestFlight on a real
+   iPhone. Nothing has run on a physical phone yet.
+7. **Test on the phone**:
+   - sign in with each provider shown;
+   - play a solo hand;
+   - invite a second phone and play a hand together;
+   - buy and restore with a sandbox account;
+   - delete an Apple account, and check the app is gone from Settings ›
+     your name › Sign-In & Security › Sign in with Apple;
+   - leave the app mid-hand and come back.
+8. **Submit**: paste `store/listing.md` into App Store Connect, upload the
+   screenshots (retake any that don't match the build), and fill in the age
+   rating, App Privacy and review notes.
+
+### Decision: before you spend on marketing
+- **The name.** Zynga owns *Words With Friends* and other "…With Friends"
+  game trademarks. Have a trademark lawyer check "Mahj with Friends" before
+  launch (launch plan §10). Renaming now costs an afternoon; renaming after
+  launch costs your reviews and search ranking.
+
+### Android (Google Play): a separate track
+- A Play developer account ($25) with identity verification.
+- **New personal accounts must run a closed test with at least 12 testers
+  for 14 days** before they can publish to production. Start this early.
+  An organization account, which needs a D-U-N-S number, skips it.
+- Data safety, content rating and the account-deletion URL are in
+  `store/listing.md`.
+
+### Not blocking launch
+- Invite links open the website, not the app, until you have your own
+  domain (details below).
+- Polling the server every 1.2 s gets expensive with crowds. The move to
+  WebSockets is planned in the launch plan, §4.
+- Terms of use: Apple's standard licence agreement applies unless you write
+  your own.
 
 ### Invites: links open the web version, not the app
 An invite is a web link (`…/join?code=ABC123`). For a friend **without** the
@@ -169,20 +199,3 @@ Have a code?), which the invite message includes. To fix it properly:
 Link previews in Messages and WhatsApp will also improve on your own
 domain: GitHub Pages answers `/join` with a 404 status, which some preview
 fetchers skip.
-
-### Decisions — you
-- ~~**Age rating wording.**~~ **Done (December 2026):** everything players
-  read is now points language:
-  - "From Ana −1.50" instead of "Ana pays".
-  - "Scored during the hand", and "no points this hand".
-  - The jai alái "pot game" is now **the marker race**, with a **bonus
-    pool** instead of a pot and an ante.
-
-  Scores can't be bought or cashed out, and nothing is for sale but looks.
-  Answer the questionnaire honestly; simulated gambling should be **None**.
-  The final call is yours when you fill it in.
-- **The name.** Do a trademark check on "…with Friends" (launch plan §10).
-
-### Before many players (not needed for review)
-- Polling the server every 1.2 s gets expensive with crowds. The move to
-  WebSockets is planned in the launch plan, §4.
