@@ -118,6 +118,11 @@ left is setup only you can do.**
 - 296 tests and the type check pass in CI.
 
 ### You: in this order
+
+You can try the app on your iPhone before any of this: see
+[TESTFLIGHT.md](TESTFLIGHT.md). That build plays the computer; online play
+waits for step 1.
+
 1. **Turn on the online server.** Restore the Supabase project if it's
    paused (the Pro plan stops it pausing), create an access token, and add it
    as the GitHub secret `SUPABASE_ACCESS_TOKEN`. Until then there is no

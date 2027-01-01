@@ -15,6 +15,14 @@
 // and, unless all three are switched on in Supabase, the sign-in buttons to show:
 //   eas env:create --environment production --name EXPO_PUBLIC_SIGN_IN_PROVIDERS --value apple,google --visibility plaintext
 module.exports = ({ config }) => {
+  // TestFlight builds for trying the app on your own phone. They may leave
+  // out the server and store keys (solo play works, online play and the shop
+  // say they aren't set up yet), but never ship pretend sign-in or purchases.
+  if (process.env.EAS_BUILD_PROFILE === 'testflight') {
+    if (process.env.EXPO_PUBLIC_DEV_AUTH === '1' || process.env.EXPO_PUBLIC_DEV_PURCHASES === '1') {
+      throw new Error('TestFlight build stopped: turn off EXPO_PUBLIC_DEV_AUTH and EXPO_PUBLIC_DEV_PURCHASES.');
+    }
+  }
   if (process.env.EAS_BUILD_PROFILE === 'production') {
     // The support address is published on Help & safety (App Review 1.2).
     const missing = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPPORT_EMAIL'].filter(
